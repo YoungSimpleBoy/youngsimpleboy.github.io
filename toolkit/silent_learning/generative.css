@@ -1,0 +1,23 @@
+.generative-main .gen-network-module{position:relative}
+.gen-path-controls{position:absolute;inset:0 0 auto;display:flex;justify-content:center;gap:18px;height:29px;z-index:1}
+.gen-modes,.gen-network-controls{display:flex;align-items:center;gap:3px}
+.gen-path-controls .icon-button{width:27px;height:27px;color:#a2aa96}
+.gen-modes .chosen,.gen-network-controls .chosen{color:var(--ink);background:#e9ece2}
+.gen-network-controls .icon-button{width:28px;height:24px;opacity:.5}
+.gen-network-controls .chosen{opacity:1}
+.gen-network-controls svg{width:20px;height:20px}
+.gen-representation-body{display:grid;grid-template-columns:1.03fr 1.67fr;gap:24px;min-height:0;min-width:0}
+.gen-representation-body>canvas+canvas{border-left:1px solid var(--line)}
+#gen-network,#gen-input,#gen-latent,#gen-gallery,#gen-samples,#gen-arithmetic,#gen-response{touch-action:none;cursor:crosshair}
+.gen-input-top{padding-right:1px}
+.gen-input-top .small-symbol{opacity:.6}
+.gen-input-top .icon-button{width:26px;height:26px;opacity:.55}
+.generative-main[data-kind="gan"] .gen-modes{visibility:hidden;pointer-events:none}
+.generative-main[data-kind="gan"] .gen-path-controls{justify-content:flex-end}
+.generative-main .loss-keys i{border-color:var(--sage)}
+.generative-main .loss-keys i:last-child{border-color:var(--clay);border-top-style:solid}
+.generative-main .micro-body{grid-template-columns:.82fr 1.6fr 1.08fr}
+.generative-main .input-module.added .input-surface{animation:added .45s ease-out}
+@media(max-width:700px){.generative-main .stage{grid-template-columns:minmax(68px,.8fr) minmax(0,1.55fr) minmax(38px,.45fr)}.gen-representation-body{gap:9px;grid-template-columns:1fr 1.4fr}.gen-path-controls{gap:8px;height:23px}.gen-path-controls .icon-button{width:22px;height:22px}.gen-path-controls .icon-button svg{width:17px;height:17px}.generative-main .micro-body{gap:6px;grid-template-columns:.8fr 1.5fr 1.05fr}.gen-network-controls .icon-button{width:24px;height:20px}.gen-network-controls svg{width:17px;height:17px}}
+@media(min-width:560px) and (max-height:560px){.generative-main .stage{grid-template-columns:minmax(64px,.8fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 30px}.generative-main .gen-representation-body{grid-template-columns:1fr 1.25fr;gap:8px}.gen-path-controls{height:22px;gap:4px}.gen-path-controls .icon-button{width:22px;height:22px}.gen-path-controls .icon-button svg{width:16px;height:16px}.generative-main .micro-body{grid-template-columns:.82fr 1.6fr 1.08fr}}
+@media(max-width:350px){.generative-main .stage{grid-template-columns:61px minmax(0,1fr) 35px;gap:3px}.generative-main .gen-representation-body{gap:5px}.generative-main .unit-controls .icon-button{width:22px}.generative-main .gen-network-controls .icon-button{width:21px}.generative-main .study,.generative-main .study+.study{padding-left:5px;padding-right:5px}.generative-main .study:first-child{padding-left:0}.generative-main .study:last-child{padding-right:0}}

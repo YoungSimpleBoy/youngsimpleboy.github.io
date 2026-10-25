@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="description" content="以图形探索神经网络、统计学习、最优化和信息论。没有文字的交互式机器学习实验。">
+  <title>形与学</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f6f5f0'/%3E%3Ccircle cx='10' cy='16' r='4' fill='%238b9c82'/%3E%3Crect x='19' y='12' width='8' height='8' fill='%23bc8169'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=attention-2">
+  <link rel="stylesheet" href="generative.css?v=generation-3">
+  <link rel="stylesheet" href="transformer.css?v=attention-2">
+</head>
+<body>
+  <div class="workbench">
+    <header>
+      <a class="mark" href="./" aria-label="形与学，重新开始"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M11 29 21 12 31 29M11 29h20"/><circle cx="21" cy="12" r="3.6"/><circle cx="11" cy="29" r="3.6"/><rect x="27.5" y="25.5" width="7" height="7"/></svg></a>
+      <nav class="models" aria-label="选择神经网络模型">
+        <button class="model active" data-model="mlp" aria-label="多层感知机" aria-pressed="true"><svg viewBox="0 0 52 42" aria-hidden="true"><path d="m9 13 17-6m-17 6 17 8m-17-8 17 22M9 29 26 7M9 29l17-8m-17 8 17 6M26 7l17 14M26 21h17M26 35l17-14"/><g><circle cx="9" cy="13" r="3"/><circle cx="9" cy="29" r="3"/><circle cx="26" cy="7" r="3"/><circle cx="26" cy="21" r="3"/><circle cx="26" cy="35" r="3"/><circle cx="43" cy="21" r="3"/></g></svg></button>
+        <button class="model" data-model="cnn" aria-label="卷积神经网络" aria-pressed="false"><svg viewBox="0 0 52 42" aria-hidden="true"><path d="M12 8h25v25H12zM7 13v25h25M17 3h25v25M20 8v25M29 8v25M12 16h25M12 25h25"/><rect x="20" y="16" width="9" height="9" class="solid"/></svg></button>
+        <button class="model" data-model="rnn" aria-label="循环神经网络" aria-pressed="false"><svg viewBox="0 0 52 42" aria-hidden="true"><path d="M7 24h38M14 20v-7a12 12 0 0 1 24 0v7M33 16l5 5 5-5"/><rect x="5" y="21" width="7" height="7"/><rect x="23" y="21" width="7" height="7"/><rect x="41" y="21" width="7" height="7"/></svg></button>
+        <button class="model" data-model="gnn" aria-label="图神经网络" aria-pressed="false"><svg viewBox="0 0 52 42" aria-hidden="true"><path d="m9 13 19-6 15 16-17 13L9 13m0 0 17 11 17-1M28 7l-2 17v12"/><circle cx="9" cy="13" r="3.5"/><circle cx="28" cy="7" r="3.5"/><circle cx="43" cy="23" r="3.5"/><circle cx="26" cy="36" r="3.5"/><circle cx="26" cy="24" r="3.5"/></svg></button>
+        <button class="model" data-model="vae" aria-label="变分自编码器" aria-pressed="false"><svg viewBox="0 0 52 42" aria-hidden="true"><path d="M5 8 18 18M5 21h13M5 34l13-10M34 18 47 8M34 21h13M34 24l13 10"/><ellipse cx="26" cy="21" rx="8" ry="12" stroke-dasharray="2 3"/><circle cx="24" cy="19" r="2"/><circle cx="29" cy="24" r="1.5"/></svg></button>
+        <button class="model" data-model="gan" aria-label="生成对抗网络" aria-pressed="false"><svg viewBox="0 0 52 42" aria-hidden="true"><path d="M5 21h7m13 0h10M18 13V7h23v7M41 29v6H18v-6m19-18 4 3 4-3M22 32l-4 3-4-3"/><circle cx="4" cy="21" r="2"/><path d="m12 14 13 7-13 7Z"/><rect x="35" y="14" width="12" height="14"/></svg></button>
+        <button class="model" data-model="transformer" aria-label="Transformer 注意力网络" aria-pressed="false"><svg viewBox="0 0 52 42" aria-hidden="true"><path d="M9 30 19 11M9 30 33 11m0 0L19 30m0 0L9 11m10 19 24-19m0 0L33 30m0 0L19 11m14 19 10 0"/><g><rect x="6" y="7" width="6" height="6"/><rect x="16" y="7" width="6" height="6"/><rect x="30" y="7" width="6" height="6"/><rect x="40" y="7" width="6" height="6"/><circle cx="9" cy="30" r="3"/><circle cx="19" cy="30" r="3"/><circle cx="33" cy="30" r="3"/><circle cx="43" cy="30" r="3"/></g></svg></button>
+      </nav>
+      <button class="icon-button expand" id="expand" aria-label="全屏展示"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
+    </header>
+
+    <main id="discriminative-main">
+      <section class="stage" aria-label="输入、传播与预测">
+        <div class="input-module">
+          <div class="probe-tools input-top" role="group" aria-label="从当前输入连续变形，观察未经充分训练的输入">
+            <button class="probe-end" id="probe-start" aria-label="返回变形起点"><canvas id="probe-origin" aria-hidden="true"></canvas></button>
+            <input id="probe" type="range" min="0" max="100" step="1" value="0" aria-label="连续改变输入；左端为起点，右端为探索图案">
+            <button class="probe-end" id="probe-end" aria-label="到达探索图案"><canvas id="probe-destination" aria-hidden="true"></canvas></button>
+          </div>
+          <div class="input-surface"><canvas id="input" tabindex="0" role="application" aria-label="可交互输入画布"></canvas><div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div></div>
+          <div class="input-tools">
+            <div class="target-tools" role="group" aria-label="选择标签并添加训练样本"><button class="shape-button selected" data-target="0" aria-label="圆形类别" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" class="class-a"/></svg></button><button class="shape-button" data-target="1" aria-label="方形类别" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" class="class-b"/></svg></button><span class="tool-separator"></span><button class="icon-button" id="add-sample" aria-label="把当前输入和所选标签加入训练集"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div>
+            <button class="icon-button" id="clear-input" aria-label="清空手绘输入" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 14 8-9 6 5-8 9H8l-3-3zm4-4 6 5M11 19h8"/></svg></button>
+            <button class="icon-button" id="edit-edges" aria-label="编辑连接：依次选择两个节点以添加或移除连接" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="16" r="3"/><circle cx="18" cy="8" r="3"/><path d="m9 14 6-4"/></svg></button>
+          </div>
+
+        </div>
+        <div class="network-module"><canvas id="network" tabindex="0" role="application" aria-label="点击隐藏神经元、特征图格子、时间状态或图节点，查看其实际计算"></canvas></div>
+        <div class="output-module"><canvas id="output" aria-label="两类之间的预测偏好，不表示输入的熟悉程度。虚线为加入最新样本前冻结的模型，实线为当前模型"></canvas></div>
+      </section>
+
+      <section class="representation-lab" aria-label="同一批样本在四个表示阶段中的变化">
+        <div class="lab-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16M8 4c-5 6 5 10 0 16M14 4c-5 6 5 10 0 16M20 4v16M3 5h17M3 12h17M3 19h17"/></svg><svg class="representation-key" viewBox="0 0 76 22" aria-hidden="true"><circle cx="8" cy="11" r="3"/><path d="M17 11h10m-3-3 3 3-3 3"/><circle cx="38" cy="11" r="3"/><path d="M47 11h10m-3-3 3 3-3 3"/><circle cx="68" cy="11" r="3"/></svg></div>
+        <canvas id="representations" tabindex="0" role="application" aria-label="同一样本在输入、内部表示和输出坐标中的位置。点击样本以追踪；点击每幅图右上角切换真实坐标对"></canvas>
+      </section>
+
+      <section class="microscope" aria-label="单个神经元的加权、求和、非线性与参数干预">
+        <div class="lab-top"><svg class="small-symbol microscope-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 8 7m-8 0h8m-8 7 8-7m6 0h5"/><circle cx="14" cy="12" r="4"/><circle cx="14" cy="12" r="1"/></svg><div class="unit-controls"><button class="icon-button" data-unit-step="-1" aria-label="检查前一个神经元或卷积核"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 7-5 5 5 5"/></svg></button><svg viewBox="0 0 24 24" class="small-symbol" aria-hidden="true"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/></svg><button class="icon-button" data-unit-step="1" aria-label="检查后一个神经元或卷积核"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg></button></div></div>
+        <div class="micro-body">
+          <canvas id="micro-context" tabindex="0" role="application" aria-label="当前神经元的输入范围或响应。卷积可选择窗口，循环网络可选择时刻，图网络可选择节点"></canvas>
+          <canvas id="micro-arithmetic" tabindex="0" role="application" aria-label="输入、可拖动权重、各项乘积、偏置和总和。上下键选择参数，左右键调整参数"></canvas>
+          <canvas id="micro-response" tabindex="0" role="application" aria-label="上方是实际tanh映射与局部斜率，下方是当前样本的真实单参数损失曲线。拖动下方曲线以改变参数"></canvas>
+        </div>
+        <div class="micro-controls"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M2 11h26"/><circle cx="15" cy="11" r="4"/><circle cx="15" cy="11" r="1"/></svg><input id="weight-control" type="range" min="-4" max="4" step=".005" value="0" aria-label="调整所选权重"><button id="undo-weight" class="icon-button" aria-label="还原这次手动参数调整" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h8a5 5 0 0 1 0 10h-4M7 7l4-4M7 7l4 4"/></svg></button></div>
+      </section>
+
+      <section class="observatory" aria-label="统计学习、最优化与信息论">
+        <div class="study samples-study">
+          <div class="study-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="18" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></svg><div class="split-buttons"><button data-split="train" class="chosen" aria-label="显示训练样本" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></button><button data-split="test" aria-label="显示留出样本" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" stroke-dasharray="2 2"/></svg></button></div></div>
+          <canvas id="samples" tabindex="0" role="application" aria-label="上方并置最近训练样本和当前输入，间隔表示原始输入距离，不是可靠性评分。下方样本按输入距离排列，可点击检查；实线为训练集，虚线为留出集"></canvas>
+        </div>
+        <div class="study optimization-study"><div class="study-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6c5 0 5 12 10 12s4-7 8-7M15 15l-2 3-3-2"/></svg><div class="loss-keys" aria-hidden="true"><i></i><i></i></div></div><canvas id="optimization" aria-label="实际损失函数的双参数切片与训练、留出损失曲线"></canvas></div>
+        <div class="study information-study"><div class="study-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v6m0 0-7 6m7-6 7 6"/><circle cx="5" cy="18" r="2.5"/><rect x="16.5" y="15.5" width="5" height="5"/></svg><svg class="small-symbol subtle" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="3"/><rect x="13" y="9" width="6" height="6"/></svg></div><canvas id="information" aria-label="两类概率及归一化二元熵；低熵只表示输出集中，不保证正确或熟悉输入。目标形状是用户指定的标签"></canvas></div>
+      </section>
+    </main>
+
+    <main id="generative-main" class="generative-main" hidden>
+      <section class="stage gen-stage" aria-label="生成模型的输入、实际计算和生成结果">
+        <div class="input-module">
+          <div class="input-top gen-input-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14"/><path d="M9 5v14M14 5v14M5 9h14M5 14h14"/></svg><div class="gen-presets"><button class="icon-button" id="gen-preset" aria-label="载入下一个训练样本"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h10v10H6zM9 18h10V8"/></svg></button></div></div>
+          <div class="input-surface"><canvas id="gen-input" tabindex="0" role="application" aria-label="绘制八乘八灰度图案；方向键选择格子，空格切换像素"></canvas><div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div></div>
+          <div class="input-tools"><button class="icon-button" id="gen-add" aria-label="把当前图案加入训练样本；添加本身不更新网络"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button><button class="icon-button" id="gen-clear" aria-label="清空手绘图案"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 14 8-9 6 5-8 9H8l-3-3zm4-4 6 5M11 19h8"/></svg></button></div>
+        </div>
+        <div class="network-module gen-network-module"><div class="gen-path-controls"><div class="gen-modes" role="group" aria-label="选择重建或先验生成路径"><button id="gen-reconstruct" class="icon-button chosen" aria-label="从输入的编码分布采样并重建" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="8" width="6" height="8"/><path d="m9 9 5 3-5 3m6-6 5 3-5 3"/></svg></button><button id="gen-prior" class="icon-button" aria-label="从公共先验分布生成" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8" cy="12" rx="5" ry="7" stroke-dasharray="2 2"/><circle cx="8" cy="12" r="1"/><path d="M14 12h7m-3-3 3 3-3 3"/></svg></button></div><button id="gen-resample" class="icon-button" aria-label="重新采样；不会训练或改变参数"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a8 8 0 0 1 14 1m0-4v4h-4M19 16a8 8 0 0 1-14-1m0 4v-4h4"/><circle cx="10" cy="11" r=".6"/><circle cx="14" cy="13" r=".6"/></svg></button></div><canvas id="gen-network" tabindex="0" role="application" aria-label="点击网络选择要检查的编码器、解码器、生成器或判别器"></canvas></div>
+        <div class="output-module"><canvas id="gen-output" aria-label="当前真实生成结果；虚线轮廓来自加入最新样本前冻结的网络"></canvas></div>
+      </section>
+      <section class="representation-lab gen-representation" aria-label="真实二维潜在空间与固定位置生成的图案">
+        <div class="lab-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M4 12h16M12 4v16"/><ellipse cx="12" cy="12" rx="7" ry="5" stroke-dasharray="2 3"/></svg><svg class="representation-key" viewBox="0 0 76 22" aria-hidden="true"><circle cx="10" cy="11" r="3"/><path d="M18 11h24m-4-3 4 3-4 3"/><rect x="50" y="4" width="14" height="14"/><path d="M55 4v14M60 4v14M50 9h14M50 14h14"/></svg></div>
+        <div class="gen-representation-body"><canvas id="gen-latent" tabindex="0" role="application" aria-label="拖动采样点探索真实的二维潜在坐标；方向键微调；虚线为标准正态先验，椭圆为当前输入的编码分布"></canvas><canvas id="gen-gallery" tabindex="0" role="application" aria-label="九个固定潜在坐标生成的结果；点击一个图案选择对应坐标，观察训练前后变化"></canvas></div>
+      </section>
+      <section class="microscope gen-microscope" aria-label="单个神经元的真实输入、权重、乘积、激活和损失切片">
+        <div class="lab-top"><div class="gen-network-controls"><button id="gen-inspect-left" class="icon-button chosen" aria-label="检查编码器或生成器" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 11 7L3 19M3 12h11m1 0h6"/><circle cx="16" cy="12" r="3"/></svg></button><button id="gen-inspect-right" class="icon-button" aria-label="检查解码器或判别器" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 12 11-7m-11 7h11m-11 0 11 7M3 12h5"/><circle cx="8" cy="12" r="3"/></svg></button></div><div class="unit-controls"><button class="icon-button" id="gen-unit-prev" aria-label="检查前一个隐藏单元"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 7-5 5 5 5"/></svg></button><svg viewBox="0 0 24 24" class="small-symbol" aria-hidden="true"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/></svg><button class="icon-button" id="gen-unit-next" aria-label="检查后一个隐藏单元"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg></button></div></div>
+        <div class="micro-body"><canvas id="gen-context" aria-label="被检查神经元的全部实际输入"></canvas><canvas id="gen-arithmetic" tabindex="0" role="application" aria-label="所有输入权重和乘积，点击一个格子选择参数；方向键选择，底部滑杆改变参数"></canvas><canvas id="gen-response" tabindex="0" role="application" aria-label="上方为实际双曲正切激活；下方为固定当前样本和采样值的真实单参数损失切片，点击曲线改变参数"></canvas></div>
+        <div class="micro-controls"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M2 11h26"/><circle cx="15" cy="11" r="4"/><circle cx="15" cy="11" r="1"/></svg><input id="gen-weight" type="range" min="-3" max="3" step=".005" value="0" aria-label="调整所选神经元的权重"><button id="gen-undo" class="icon-button" aria-label="还原当前手动参数调整" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h8a5 5 0 0 1 0 10h-4M7 7l4-4M7 7l4 4"/></svg></button></div>
+      </section>
+      <section class="observatory" aria-label="生成模型的训练样本、真实损失和分布检查">
+        <div class="study"><div class="study-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="18" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></svg><div class="split-buttons"><button id="gen-train-split" class="chosen" aria-label="查看训练样本" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></button><button id="gen-test-split" aria-label="查看留出样本" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" stroke-dasharray="2 2"/></svg></button></div></div><canvas id="gen-samples" tabindex="0" role="application" aria-label="点击训练或留出图案以载入输入；留出图案不会自动参加训练"></canvas></div>
+        <div class="study"><div class="study-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6c5 0 5 12 10 12s4-7 8-7M15 15l-2 3-3-2"/></svg><div class="loss-keys" aria-hidden="true"><i></i><i></i></div></div><canvas id="gen-loss" aria-label="固定检查样本的真实目标记录；VAE显示重建损失和KL项，GAN显示未加训练扰动的判别器和生成器损失；两幅图各用独立纵轴"></canvas></div>
+        <div class="study"><div class="study-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="7" height="12"/><rect x="14" y="6" width="7" height="12"/><path d="M11 12h2"/></svg><svg class="small-symbol subtle" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/></svg></div><canvas id="gen-distribution" aria-label="上方比较当前输出与最近训练图案，下方显示九个固定潜在点的生成图案之间的像素距离矩阵；颜色越深差异越大，不是质量或置信度评分"></canvas></div>
+      </section>
+    </main>
+
+    <main id="transformer-main" class="transformer-main" hidden>
+      <section class="stage tf-stage" aria-label="可编辑的符号序列、因果Transformer与最后位置的下一符号预测">
+        <div class="input-module">
+          <div class="input-top"><canvas id="tf-position" tabindex="0" role="application" aria-label="选择要检查的序列位置；不改变输入"></canvas><button id="tf-preset" class="icon-button" aria-label="载入下一个训练样本"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h10v10H5zM9 19h10V9"/></svg></button></div>
+          <div class="tf-input-surface"><canvas id="tf-input" tabindex="0" role="application" aria-label="点击一个符号循环改变它；方向键移动编辑位置，空格改变符号；检查位置由上方位置点或注意力矩阵独立选择"></canvas></div>
+          <div class="input-tools"><div class="tf-target-tools"><button id="tf-target" class="icon-button" aria-label="循环指定最后位置的目标符号；不会把目标送入模型"><canvas id="tf-target-icon" aria-hidden="true"></canvas></button><button id="tf-add" class="icon-button" aria-label="把当前序列与最后目标加入训练集；不会更新网络"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div><button id="tf-append" class="icon-button" aria-label="把最后位置概率最大的预测符号追加到序列；删除最左符号；不会训练或生成目标标签"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h13m-4-4 4 4-4 4M20 6v12"/><circle cx="4" cy="12" r="1.5"/></svg></button></div>
+        </div>
+        <div class="network-module"><canvas id="tf-network" tabindex="0" role="application" aria-label="实际的八个位置嵌入、双头因果注意力、残差与前馈层；点击位置条带选择检查位置，输出始终取最后位置"></canvas></div>
+        <div class="output-module"><canvas id="tf-output" aria-label="最后位置的四种下一符号概率；虚线为加入最新样本前冻结的网络，不表示预测可靠性"></canvas></div>
+      </section>
+      <section class="representation-lab tf-attention-lab" aria-label="两个真实因果注意力矩阵、查询与键的匹配，以及值向量的加权混合">
+        <div class="lab-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M4 9h5V4M4 14h10V4M9 20V9m5 11v-6h6"/></svg><div class="tf-head-controls"><button id="tf-head-first" class="icon-button chosen" aria-label="详细检查第一个注意力头" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4" fill="currentColor"/><circle cx="17" cy="12" r="3"/></svg></button><button id="tf-head-second" class="icon-button" aria-label="详细检查第二个注意力头" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="3"/><circle cx="16" cy="12" r="4" fill="currentColor"/></svg></button></div></div>
+        <canvas id="tf-attention" tabindex="0" role="application" aria-label="左侧同时显示两个八乘八注意力矩阵，未来位置斜纹区域不可参与。点击有效格子选择查询位置和键位置；右侧显示所选头实际四维查询、键、注意力权重和值向量加权求和"></canvas>
+      </section>
+      <section class="microscope tf-microscope" aria-label="前馈层单个神经元的真实计算和跨八个位置共享参数的干预">
+        <div class="lab-top"><svg class="small-symbol microscope-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 8 7m-8 0h8m-8 7 8-7m6 0h5"/><circle cx="14" cy="12" r="4"/><circle cx="14" cy="12" r="1"/></svg><div class="unit-controls"><button class="icon-button" id="tf-unit-prev" aria-label="检查前一个前馈隐藏单元"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 7-5 5 5 5"/></svg></button><svg viewBox="0 0 24 24" class="small-symbol" aria-hidden="true"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/></svg><button class="icon-button" id="tf-unit-next" aria-label="检查后一个前馈隐藏单元"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg></button></div></div>
+        <div class="micro-body"><canvas id="tf-context" aria-label="所选位置进入前馈层的八维实际输入，以及当前检查的共享隐藏单元"></canvas><canvas id="tf-arithmetic" tabindex="0" role="application" aria-label="八项实际输入、共享权重与乘积，点击一行或底部偏置选择参数；方向键选择参数"></canvas><canvas id="tf-response" tabindex="0" role="application" aria-label="上方是所选位置的真实tanh激活，下方是共享参数对全部八个位置平均损失的真实切片；点击下方改变参数"></canvas></div>
+        <div class="micro-controls"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M2 11h26"/><circle cx="15" cy="11" r="4"/><circle cx="15" cy="11" r="1"/></svg><input id="tf-weight" type="range" min="-3" max="3" step=".005" value="0" aria-label="调整所选前馈权重；此参数在八个位置共享"><button id="tf-undo" class="icon-button" aria-label="还原当前手动参数调整" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h8a5 5 0 0 1 0 10h-4M7 7l4-4M7 7l4 4"/></svg></button></div>
+      </section>
+      <section class="observatory" aria-label="周期符号样本、训练与留出损失、下一符号概率和熵">
+        <div class="study"><div class="study-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="18" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></svg><div class="split-buttons"><button id="tf-train-split" class="chosen" aria-label="查看训练样本" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg></button><button id="tf-test-split" aria-label="查看与训练旋转轨道分离的留出样本" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" stroke-dasharray="2 2"/></svg></button></div></div><canvas id="tf-samples" tabindex="0" role="application" aria-label="输入序列与分隔后的最后目标，点击载入；目标不进入模型，留出样本不会自动训练"></canvas></div>
+        <div class="study"><div class="study-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6c5 0 5 12 10 12s4-7 8-7M15 15l-2 3-3-2"/></svg><div class="loss-keys" aria-hidden="true"><i></i><i></i></div></div><canvas id="tf-loss" aria-label="真实训练与留出平均交叉熵曲线；实线训练，虚线留出；横轴为实际更新步数，不表示所有位置都可确定预测"></canvas></div>
+        <div class="study"><div class="study-top"><svg class="small-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v6m0 0-7 6m7-6 7 6"/><circle cx="5" cy="18" r="2.5"/><rect x="16.5" y="15.5" width="5" height="5"/></svg><svg class="small-symbol subtle" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="12" r="2"/><rect x="13" y="10" width="4" height="4"/></svg></div><canvas id="tf-information" aria-label="最后位置的四种概率与归一化熵，低熵只说明输出集中，不保证正确；目标符号由用户指定"></canvas></div>
+      </section>
+    </main>
+
+
+    <footer>
+      <div class="process-sign" aria-hidden="true"><svg viewBox="0 0 92 24"><circle cx="8" cy="12" r="3"/><path d="M16 12h18m-4-3 4 3-4 3"/><circle cx="45" cy="7" r="2"/><circle cx="45" cy="17" r="2"/><path d="m47 7 10 5-10 5M61 12h15m-4-3 4 3-4 3"/><rect x="82" y="9" width="6" height="6"/></svg></div>
+      <div class="transport"><button class="icon-button reset" id="reset" aria-label="重新初始化模型"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a8 8 0 1 1 0 7M5 4v5h5"/></svg></button><button class="play" id="play" aria-label="开始学习" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z" class="play-shape"/><path d="M9 6v12m6-12v12" class="pause-shape"/></svg></button><button class="icon-button" id="step" aria-label="执行一次参数更新"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 8 6-8 6zM18 6v12"/></svg></button></div>
+      <div class="speed-control"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="4" cy="12" r="2"/><path d="M8 12h10m-3-3 3 3-3 3M21 7v10"/></svg><input id="rate" type="range" min="0" max="100" value="45" aria-label="学习率：每次参数更新的步长"></div>
+    </footer>
+  </div>
+  <script type="module" src="app.js?v=quality-2"></script>
+</body>
+</html>

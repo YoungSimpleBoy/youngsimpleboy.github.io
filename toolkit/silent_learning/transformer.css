@@ -1,0 +1,15 @@
+.transformer-main .tf-input-surface{min-height:0;min-width:0;position:relative;background:#f0f0e9;border-radius:2px}
+.tf-input-surface canvas{position:absolute;inset:0}
+.transformer-main .input-top>canvas{width:calc(100% - 28px);height:22px;touch-action:none;cursor:pointer}
+.transformer-main .input-top .icon-button{width:26px;height:26px;opacity:.55}
+.tf-target-tools,.tf-head-controls{display:flex;align-items:center;gap:4px}
+.tf-target-tools canvas{width:21px;height:21px}
+.tf-target-tools .icon-button:first-child{background:#e9ece2;opacity:1}
+.tf-head-controls .icon-button{width:29px;height:23px;opacity:.4}
+.tf-head-controls .chosen{background:#e9ece2;opacity:1}
+.tf-head-controls svg{width:22px;height:20px}
+#tf-input,#tf-attention,#tf-network,#tf-arithmetic,#tf-response,#tf-samples{touch-action:none;cursor:crosshair}
+.transformer-main .input-module.added .tf-input-surface{animation:added .45s ease-out}
+@media(max-width:700px){.transformer-main .stage{grid-template-columns:minmax(64px,.85fr) minmax(0,1.75fr) minmax(35px,.42fr);gap:4px}.transformer-main .micro-body{grid-template-columns:.82fr 1.6fr 1.08fr;gap:6px}.transformer-main .input-module{grid-template-rows:22px minmax(0,1fr) 26px}.tf-head-controls{gap:2px}.tf-head-controls .icon-button{width:25px;height:20px}.tf-head-controls svg{width:19px;height:18px}.tf-target-tools{gap:1px}.transformer-main .input-tools .icon-button{width:23px;height:25px}}
+@media(min-width:560px) and (max-height:560px){.transformer-main .stage{grid-template-columns:minmax(62px,.8fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) 30px}.transformer-main .input-module{grid-template-rows:20px minmax(0,1fr) 24px}.transformer-main .input-top>canvas{height:20px}.transformer-main .input-top .icon-button{width:22px;height:20px}.transformer-main .input-tools .icon-button{width:22px;height:23px}}
+@media(max-width:350px){.transformer-main .stage{grid-template-columns:62px minmax(0,1fr) 33px;gap:3px}.transformer-main .study,.transformer-main .study+.study{padding-left:5px;padding-right:5px}.transformer-main .study:first-child{padding-left:0}.transformer-main .study:last-child{padding-right:0}}
