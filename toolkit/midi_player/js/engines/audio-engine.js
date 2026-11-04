@@ -99,6 +99,22 @@
             return this.activeEngine.getInstrument(type);
         }
 
+        prepareLiveInstrument(type) {
+            return this.activeEngine.prepareLiveInstrument(type);
+        }
+
+        noteOn(midi, velocity = 0.8) {
+            return this.activeEngine.noteOn(midi, velocity);
+        }
+
+        noteOff(midi) {
+            return this.activeEngine.noteOff(midi);
+        }
+
+        allNotesOff() {
+            return this.activeEngine.allNotesOff();
+        }
+
         preloadTracks(tracks = this.tracks) {
             return this.activeEngine.preloadTracks(tracks);
         }

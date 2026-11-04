@@ -254,6 +254,10 @@
             this.eventGroups = [];
             this.trackChannels = [];
             this.activeNoteOwners = new Map();
+            this.liveNotes = new Set();
+            this.liveChannel = 0;
+            this.liveReady = false;
+            this.liveGeneration = 0;
             this.playbackRate = 1;
             this.loopEnabled = false;
             this.volume = -6;
@@ -557,6 +561,9 @@
         }
 
         async disposeRuntime() {
+            this.liveGeneration++;
+            this.allNotesOff();
+            this.liveReady = false;
             this.clearPlayerMonitor();
             this.synth?.stopPlayer?.();
             try {
@@ -629,6 +636,46 @@
             await this.ensureReady();
             this.configurePrograms();
             return this.synth;
+        }
+
+        async prepareLiveInstrument(type = 'piano') {
+            this.allNotesOff();
+            this.liveReady = false;
+            const generation = ++this.liveGeneration;
+            await this.ensureReady();
+            if (this.audioContext.state === 'suspended') await this.audioContext.resume();
+            if (generation !== this.liveGeneration) throw new Error('音色准备已取消');
+
+            const percussion = type === 'gm_drum';
+            this.liveChannel = percussion ? 9 : 0;
+            const program = percussion ? 0 : this.resolveProgram({ instrument: type });
+            if (typeof this.synth.midiProgramSelect === 'function') {
+                this.synth.midiProgramSelect(this.liveChannel, this.soundFontId, percussion ? 128 : 0, program);
+            } else {
+                this.synth.midiProgramChange(this.liveChannel, program);
+            }
+            this.liveReady = true;
+        }
+
+        noteOn(midi, velocity = 0.8) {
+            if (!this.liveReady || !this.synth || !Number.isInteger(midi) || midi < 0 || midi > 127) {
+                return false;
+            }
+            if (!Number.isFinite(velocity) || velocity <= 0) return false;
+            this.noteOff(midi);
+            this.synth.midiNoteOn(this.liveChannel, midi, Math.max(1, clampMidi(velocity * 127)));
+            this.liveNotes.add(midi);
+            return true;
+        }
+
+        noteOff(midi) {
+            if (!this.liveNotes.delete(midi)) return false;
+            this.synth?.midiNoteOff(this.liveChannel, midi);
+            return true;
+        }
+
+        allNotesOff() {
+            for (const midi of this.liveNotes) this.noteOff(midi);
         }
 
         setVolume(dbValue) {
@@ -712,6 +759,8 @@
         }
 
         stop(resetToStart = true) {
+            this.liveGeneration++;
+            this.allNotesOff();
             if (this.usesMidiPlayer()) {
                 if (!resetToStart) this.position = this.getCurrentTime();
                 this.running = false;
@@ -1067,6 +1116,7 @@
         }
 
         allSoundsOff() {
+            this.allNotesOff();
             this.activeNoteOwners.clear();
             if (!this.synth) return;
             for (let channel = 0; channel < 16; channel++) {

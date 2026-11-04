@@ -1,5 +1,6 @@
 const STORAGE_KEY = 'midi-player-piano-keymap-v2';
 const THEME_KEY = 'theme';
+const METRONOME_SETTINGS_KEY = 'midi-player-piano-metronome-v1';
 const BASE_MIDI = 55;
 const KEY_COUNT = 37;
 const MIN_OCTAVE_SHIFT = -2;
@@ -108,6 +109,16 @@ const elements = {
   audioStatus: document.getElementById('audioStatus'),
   audioStatusDot: document.getElementById('audioStatusDot'),
   themeToggle: document.getElementById('themeToggle'),
+  audioEngineSelect: document.getElementById('audioEngineSelect'),
+  instrumentSelect: document.getElementById('instrumentSelect'),
+  soundHint: document.getElementById('soundHint'),
+  metronomeToggle: document.getElementById('metronomeToggle'),
+  metronomeBpm: document.getElementById('metronomeBpm'),
+  metronomeBeats: document.getElementById('metronomeBeats'),
+  metronomeVolume: document.getElementById('metronomeVolume'),
+  metronomeVolumeValue: document.getElementById('metronomeVolumeValue'),
+  metronomeBeatLights: document.getElementById('metronomeBeatLights'),
+  metronomeStatus: document.getElementById('metronomeStatus'),
 };
 
 let mappingState = loadMapping();
@@ -117,75 +128,195 @@ let octaveShift = 0;
 let captureTarget = null;
 let sustainEnabled = false;
 let sustainKeyboardPressed = false;
-let audioStarted = false;
-let samplerReady = false;
+let audioReady = false;
+let audioLoadPromise = null;
+let currentSoundFontUrl = null;
 let saveStatusTimer = null;
 
 const sourceNotes = new Map();
 const noteSources = new Map();
 const sustainedNotes = new Set();
-const voiceInstruments = new Map();
+const noteSessions = new Map();
+const soundingNotes = new Set();
 const pressedCodes = new Set();
 
-const masterVolume = new Tone.Volume(-8).toDestination();
-const reverb = new Tone.Reverb({ decay: 1.8, wet: 0.18 }).connect(masterVolume);
-const fallbackSynth = new Tone.PolySynth(Tone.Synth, {
-  maxPolyphony: 32,
-  oscillator: { type: 'triangle8' },
-  envelope: {
-    attack: 0.005,
-    decay: 0.65,
-    sustain: 0.28,
-    release: 1.4,
+const SOUNDFONTS = {
+  'fluidsynth-arachno': { url: 'soundfonts/Arachno.sf2', label: 'Arachno' },
+  'fluidsynth-generaluser': { url: 'soundfonts/GeneralUser-GS.sf2', label: 'GeneralUser' },
+};
+const SOUND_HINT = '采样音色首次使用需要下载。切换音色或引擎会停止当前音符。';
+const SAMPLE_INSTRUMENTS = [
+  ['piano', '钢琴'], ['violin', '小提琴'], ['viola', '中提琴'], ['cello', '大提琴'],
+  ['piccolo', '短笛'], ['flute', '长笛'], ['acoustic_guitar', '吉他'],
+  ['music_box', '八音盒'], ['shamisen', '三味线'], ['voice', '人声'],
+];
+const SYNTH_INSTRUMENTS = [
+  ['default', '基础合成器'], ['fm', 'FM 电钢琴'], ['am', 'AM 复古'], ['fat', '胖锯齿波'],
+];
+const audioEngine = window.MidiPlayerAudio.createController({
+  initial: 'tone',
+  engineOptions: {
+    tone: { onStatus: message => setAudioStatus(message, false) },
+    fluidsynth: { onStatus: message => setAudioStatus(message, false) },
   },
-}).connect(reverb);
+});
+audioEngine.setVolume(Number(elements.volumeSlider.value));
 
-let instrument = fallbackSynth;
+const metronomeSettings = { bpm: 120, beatsPerBar: 4, volume: 0.5 };
+const metronome = window.MidiPlayerMetronome.create({
+  ...metronomeSettings,
+  onBeat: beat => showMetronomeBeat(beat),
+  onStateChange: running => updateMetronomeStatus(running),
+  onError: error => {
+    elements.metronomeStatus.textContent = `节拍器启动失败：${error.message}`;
+  },
+});
 
-const pianoSampler = new Tone.Sampler({
-  urls: {
-    A0: 'A0.mp3',
-    C1: 'C1.mp3',
-    'D#1': 'Eb1.mp3',
-    'F#1': 'Gb1.mp3',
-    A1: 'A1.mp3',
-    C2: 'C2.mp3',
-    'D#2': 'Eb2.mp3',
-    'F#2': 'Gb2.mp3',
-    A2: 'A2.mp3',
-    C3: 'C3.mp3',
-    'D#3': 'Eb3.mp3',
-    'F#3': 'Gb3.mp3',
-    A3: 'A3.mp3',
-    C4: 'C4.mp3',
-    'D#4': 'Eb4.mp3',
-    'F#4': 'Gb4.mp3',
-    A4: 'A4.mp3',
-    C5: 'C5.mp3',
-    'D#5': 'Eb5.mp3',
-    'F#5': 'Gb5.mp3',
-    A5: 'A5.mp3',
-    C6: 'C6.mp3',
-    'D#6': 'Eb6.mp3',
-    'F#6': 'Gb6.mp3',
-    A6: 'A6.mp3',
-    C7: 'C7.mp3',
-    'D#7': 'Eb7.mp3',
-    'F#7': 'Gb7.mp3',
-    A7: 'A7.mp3',
-    C8: 'C8.mp3',
-  },
-  baseUrl: 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/acoustic_grand_piano-mp3/',
-  release: 1.1,
-  onload: () => {
-    samplerReady = true;
-    instrument = pianoSampler;
-    setAudioStatus(audioStarted ? '钢琴采样音色已就绪' : '钢琴采样已加载，等待演奏');
-  },
-  onerror: () => {
-    setAudioStatus('钢琴采样加载失败，正在使用合成音色', false);
-  },
-}).connect(reverb);
+function showMetronomeBeat(beat) {
+  Array.from(elements.metronomeBeatLights.children).forEach((light, index) => {
+    light.classList.toggle('active', index === beat);
+  });
+}
+
+function renderMetronomeBeats() {
+  elements.metronomeBeatLights.innerHTML = '';
+  for (let index = 0; index < metronomeSettings.beatsPerBar; index++) {
+    const light = document.createElement('span');
+    light.className = 'metronome-beat';
+    light.classList.toggle('accent', index === 0 && metronomeSettings.beatsPerBar > 1);
+    light.textContent = String(index + 1);
+    elements.metronomeBeatLights.appendChild(light);
+  }
+}
+
+function updateMetronomeStatus(running = metronome.isRunning()) {
+  elements.metronomeToggle.setAttribute('aria-pressed', String(running));
+  elements.metronomeToggle.textContent = running ? '停止节拍器' : '开始节拍器';
+  elements.metronomeStatus.textContent =
+    `${running ? '进行中' : '已停止'} · ${metronomeSettings.bpm} BPM · 每小节 ${metronomeSettings.beatsPerBar} 拍`;
+  if (!running) showMetronomeBeat(-1);
+}
+
+function saveMetronomeSettings() {
+  try {
+    localStorage.setItem(METRONOME_SETTINGS_KEY, JSON.stringify(metronomeSettings));
+  } catch (_) {
+    // Practice controls still work when browser storage is unavailable.
+  }
+}
+
+function initializeMetronome() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(METRONOME_SETTINGS_KEY));
+  } catch (_) {}
+  metronomeSettings.bpm = metronome.setBpm(saved?.bpm ?? 120);
+  metronomeSettings.beatsPerBar = metronome.setBeatsPerBar(saved?.beatsPerBar ?? 4);
+  metronomeSettings.volume = metronome.setVolume(saved?.volume ?? 0.5);
+  elements.metronomeBpm.value = String(metronomeSettings.bpm);
+  elements.metronomeBeats.value = String(metronomeSettings.beatsPerBar);
+  elements.metronomeVolume.value = String(Math.round(metronomeSettings.volume * 100));
+  elements.metronomeVolumeValue.textContent = `${elements.metronomeVolume.value}%`;
+  renderMetronomeBeats();
+  updateMetronomeStatus();
+}
+
+function renderInstruments() {
+  const groups = [
+    ['常用乐器', SAMPLE_INSTRUMENTS],
+    ['合成器音色（Tone.js）', SYNTH_INSTRUMENTS],
+    ['GM 标准音色', MidiPlayerCore.GM_PROGRAM_NAMES.map((name, index) =>
+      [`gm:${index}`, `GM ${index + 1}: ${name}`])],
+    ['打击乐', [['gm_drum', '标准鼓组']]],
+  ];
+  for (const [label, entries] of groups) {
+    const group = document.createElement('optgroup');
+    group.label = label;
+    if (entries === SYNTH_INSTRUMENTS) group.dataset.toneOnly = 'true';
+    for (const [value, label] of entries) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      group.appendChild(option);
+    }
+    elements.instrumentSelect.appendChild(group);
+  }
+  elements.instrumentSelect.value = 'piano';
+}
+
+function updateInstrumentAvailability() {
+  const isTone = elements.audioEngineSelect.value === 'tone';
+  const synthGroup = elements.instrumentSelect.querySelector('[data-tone-only]');
+  synthGroup.disabled = !isTone;
+  if (!isTone && SYNTH_INSTRUMENTS.some(([value]) => value === elements.instrumentSelect.value)) {
+    elements.instrumentSelect.value = 'piano';
+  }
+}
+
+function prepareSound() {
+  if (audioLoadPromise) return audioLoadPromise;
+  const selection = elements.audioEngineSelect.value;
+  const type = elements.instrumentSelect.value;
+  const soundFont = SOUNDFONTS[selection];
+  const engineName = soundFont ? 'fluidsynth' : 'tone';
+  audioReady = false;
+  elements.audioEngineSelect.disabled = true;
+  elements.instrumentSelect.disabled = true;
+  elements.piano.setAttribute('aria-busy', 'true');
+  elements.soundHint.textContent = SOUND_HINT;
+  setAudioStatus('正在准备音色，请稍候…', false);
+
+  audioLoadPromise = (async () => {
+    try {
+      if (soundFont && currentSoundFontUrl !== soundFont.url) {
+        await audioEngine.configureEngine('fluidsynth', {
+          // ZIP / GitHub Pages may contain only LFS pointers. Fetch the same
+          // SoundFont from this repository's LFS media endpoint as a fallback.
+          soundFontUrls: [
+            soundFont.url,
+            `https://media.githubusercontent.com/media/YoungSimpleBoy/youngsimpleboy.github.io/web_v1.0/toolkit/midi_player/${soundFont.url}`,
+          ],
+        });
+        currentSoundFontUrl = soundFont.url;
+      }
+      await audioEngine.switchTo(engineName);
+      await audioEngine.prepareLiveInstrument(type);
+      audioReady = true;
+      const label = elements.instrumentSelect.selectedOptions[0].textContent;
+      setAudioStatus(`${label} · ${soundFont ? `FluidSynth / ${soundFont.label}` : 'Tone.js'} 已就绪`);
+    } catch (error) {
+      console.warn('演奏音色加载失败，回退合成器:', error);
+      try {
+        await audioEngine.switchTo('tone');
+        await audioEngine.prepareLiveInstrument('default');
+        audioReady = true;
+        elements.audioEngineSelect.value = 'tone';
+        elements.instrumentSelect.value = 'default';
+        setAudioStatus('音色加载失败，已切换到基础合成器，可继续演奏');
+      } catch (fallbackError) {
+        setAudioStatus(`音频启动失败：${fallbackError.message}`, false);
+      }
+      elements.soundHint.textContent = `加载失败：${error.message}。可重新选择音色或引擎重试。`;
+    } finally {
+      elements.audioEngineSelect.disabled = false;
+      elements.instrumentSelect.disabled = false;
+      elements.piano.setAttribute('aria-busy', 'false');
+      updateInstrumentAvailability();
+      audioLoadPromise = null;
+    }
+    return audioReady;
+  })();
+  return audioLoadPromise;
+}
+
+function changeSound() {
+  if (audioLoadPromise) return audioLoadPromise;
+  releaseAll();
+  sustainKeyboardPressed = false;
+  setSustain(false);
+  updateInstrumentAvailability();
+  return prepareSound();
+}
 
 function cloneDefaultMapping() {
   return DEFAULT_MAPPING.map(item => ({ ...item }));
@@ -261,10 +392,7 @@ function setAudioStatus(message, ready = true) {
 }
 
 async function ensureAudio() {
-  if (audioStarted) return;
-  await Tone.start();
-  audioStarted = true;
-  setAudioStatus(samplerReady ? '钢琴采样音色已就绪' : '正在使用合成音色，钢琴采样加载中', samplerReady);
+  return audioReady || await prepareSound();
 }
 
 function renderPiano() {
@@ -386,16 +514,15 @@ async function pressSlot(slot, source, velocity = 0.86) {
   updateNowPlaying();
 
   if (!isFirstSource) return;
+  const session = {};
+  noteSessions.set(midi, session);
   try {
-    await ensureAudio();
-    if (!noteSources.get(midi)?.has(source)) return;
-    const voiceInstrument = instrument;
-    voiceInstruments.set(midi, voiceInstrument);
-    voiceInstrument.triggerAttack(
-      Tone.Frequency(midi, 'midi').toNote(),
-      Tone.now(),
-      velocity
-    );
+    if (!await ensureAudio()) return;
+    // A release, octave shift or engine switch invalidates this attack, even
+    // when the same input has already pressed the same note again.
+    if (noteSessions.get(midi) !== session || !noteSources.has(midi)) return;
+    if (soundingNotes.has(midi)) audioEngine.noteOff(midi);
+    if (audioEngine.noteOn(midi, velocity) !== false) soundingNotes.add(midi);
   } catch (error) {
     setAudioStatus(`音频启动失败：${error.message}`, false);
   }
@@ -411,7 +538,8 @@ function releaseSource(source) {
     sources.delete(source);
     if (sources.size === 0) {
       noteSources.delete(midi);
-      if (sustainEnabled) {
+      noteSessions.delete(midi);
+      if (sustainEnabled && soundingNotes.has(midi)) {
         sustainedNotes.add(midi);
       } else {
         releaseMidi(midi);
@@ -423,24 +551,19 @@ function releaseSource(source) {
 }
 
 function releaseMidi(midi) {
-  const voiceInstrument = voiceInstruments.get(midi) || instrument;
-  try {
-    voiceInstrument.triggerRelease(Tone.Frequency(midi, 'midi').toNote());
-  } catch (_) {}
-  voiceInstruments.delete(midi);
+  if (soundingNotes.has(midi)) audioEngine.noteOff(midi);
+  soundingNotes.delete(midi);
   sustainedNotes.delete(midi);
 }
 
 function releaseAll() {
   sourceNotes.clear();
   noteSources.clear();
+  noteSessions.clear();
   sustainedNotes.clear();
   pressedCodes.clear();
-  try {
-    fallbackSynth.releaseAll();
-    pianoSampler.releaseAll();
-  } catch (_) {}
-  voiceInstruments.clear();
+  audioEngine.allNotesOff();
+  soundingNotes.clear();
   updatePianoActiveStates();
   updateNowPlaying();
 }
@@ -480,6 +603,7 @@ function setSustain(enabled) {
 }
 
 function startCapture(target) {
+  sustainKeyboardPressed = false;
   releaseAll();
   setSustain(false);
   captureTarget = target;
@@ -610,6 +734,9 @@ document.addEventListener('keydown', event => {
   if (event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
   const targetTag = event.target.tagName;
   if (targetTag === 'INPUT' || targetTag === 'SELECT' || targetTag === 'TEXTAREA') return;
+  // Leave native keyboard activation available for the metronome toggle.
+  if (event.target === elements.metronomeToggle &&
+      (event.code === 'Space' || event.code === 'Enter')) return;
 
   if (sustainMapping?.code === event.code) {
     event.preventDefault();
@@ -640,6 +767,41 @@ document.addEventListener('keyup', event => {
   releaseSource(`keyboard:${event.code}`);
 });
 
+elements.audioEngineSelect.addEventListener('change', changeSound);
+elements.instrumentSelect.addEventListener('change', changeSound);
+elements.metronomeToggle.addEventListener('click', async () => {
+  if (metronome.isRunning()) {
+    metronome.stop();
+    return;
+  }
+  elements.metronomeToggle.disabled = true;
+  try {
+    await metronome.start();
+  } catch (error) {
+    elements.metronomeStatus.textContent = `节拍器启动失败：${error.message}`;
+  } finally {
+    elements.metronomeToggle.disabled = false;
+  }
+});
+elements.metronomeBpm.addEventListener('change', () => {
+  const value = elements.metronomeBpm.value.trim();
+  metronomeSettings.bpm = metronome.setBpm(value === '' ? metronomeSettings.bpm : Number(value));
+  elements.metronomeBpm.value = String(metronomeSettings.bpm);
+  updateMetronomeStatus();
+  saveMetronomeSettings();
+});
+elements.metronomeBeats.addEventListener('change', () => {
+  metronomeSettings.beatsPerBar = metronome.setBeatsPerBar(Number(elements.metronomeBeats.value));
+  elements.metronomeBeats.value = String(metronomeSettings.beatsPerBar);
+  renderMetronomeBeats();
+  updateMetronomeStatus();
+  saveMetronomeSettings();
+});
+elements.metronomeVolume.addEventListener('input', () => {
+  metronomeSettings.volume = metronome.setVolume(Number(elements.metronomeVolume.value) / 100);
+  elements.metronomeVolumeValue.textContent = `${Math.round(metronomeSettings.volume * 100)}%`;
+  saveMetronomeSettings();
+});
 elements.captureCancel.addEventListener('click', cancelCapture);
 elements.sustainMappingKey.addEventListener('click', () => {
   startCapture({ type: 'sustain' });
@@ -676,7 +838,7 @@ elements.releaseAllButton.addEventListener('click', () => {
 });
 elements.volumeSlider.addEventListener('input', event => {
   const value = Number(event.target.value);
-  masterVolume.volume.rampTo(value, 0.05);
+  audioEngine.setVolume(value);
   elements.volumeValue.value = `${value} dB`;
   elements.volumeValue.textContent = `${value} dB`;
 });
@@ -692,13 +854,17 @@ window.addEventListener('blur', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    metronome.stop();
     sustainKeyboardPressed = false;
     setSustain(false);
     releaseAll();
   }
 });
+window.addEventListener('pagehide', () => metronome.stop());
 
 initializeTheme();
+initializeMetronome();
+renderInstruments();
 renderRange();
 renderPiano();
 renderMapping();

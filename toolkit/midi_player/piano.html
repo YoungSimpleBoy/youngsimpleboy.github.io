@@ -3,11 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="支持鼠标、触摸和自定义电脑键盘映射的在线模拟钢琴">
+  <meta name="description" content="支持乐器与音源引擎切换、鼠标、触摸和自定义电脑键盘映射的在线模拟钢琴">
   <title>模拟钢琴</title>
   <link rel="stylesheet" href="css/toolkit-shared.css">
   <link rel="stylesheet" href="css/piano.css">
   <script src="https://unpkg.com/tone@14.7.77/build/Tone.js"></script>
+  <script src="js/core/midi-utils.js" defer></script>
+  <script src="js/core/metronome.js" defer></script>
+  <script src="js/engines/audio-engine.js" defer></script>
+  <script src="js/engines/tone-engine.js" defer></script>
+  <script src="js/engines/fluidsynth-engine.js" defer></script>
   <script src="js/piano.js" defer></script>
 </head>
 <body>
@@ -34,7 +39,7 @@
       <div class="hero-copy">
         <span class="status-dot" id="audioStatusDot" aria-hidden="true"></span>
         <div>
-          <p class="hero-title" id="audioStatus">合成钢琴已就绪</p>
+          <p class="hero-title" id="audioStatus" role="status">钢琴 · 首次演奏将加载音色</p>
           <p class="hero-description">使用鼠标、触摸或电脑键盘演奏。首次发声需要点击或按下任意已映射按键。</p>
         </div>
       </div>
@@ -45,6 +50,22 @@
     </section>
 
     <section class="control-panel" aria-label="钢琴控制">
+      <div class="sound-controls" aria-label="音色设置">
+        <label class="sound-control" for="audioEngineSelect">
+          <span class="control-label">播放引擎</span>
+          <select id="audioEngineSelect" aria-describedby="soundHint">
+            <option value="tone">快速模式（Tone.js）</option>
+            <option value="fluidsynth-arachno">高质量模式（Arachno，约 148 MB）</option>
+            <option value="fluidsynth-generaluser">高质量模式（GeneralUser，约 31 MB）</option>
+          </select>
+        </label>
+        <label class="sound-control" for="instrumentSelect">
+          <span class="control-label">乐器 / 音色</span>
+          <select id="instrumentSelect" aria-describedby="soundHint"></select>
+        </label>
+        <p class="sound-hint" id="soundHint">采样音色首次使用需要下载。切换音色或引擎会停止当前音符。</p>
+      </div>
+
       <div class="control-group octave-control">
         <span class="control-label">音域</span>
         <button class="control-button square" id="octaveDown" type="button" aria-label="降低一个八度">−</button>
@@ -66,6 +87,39 @@
       </button>
 
       <button class="control-button" id="releaseAllButton" type="button">停止全部音符</button>
+
+      <div class="metronome-controls" role="group" aria-label="节拍器">
+        <div class="metronome-heading">
+          <span class="control-label">节拍器</span>
+          <button class="control-button" id="metronomeToggle" type="button" aria-pressed="false">开始节拍器</button>
+        </div>
+        <label class="metronome-setting" for="metronomeBpm">
+          <span class="control-label">速度（BPM）</span>
+          <input id="metronomeBpm" type="number" min="30" max="240" step="1" value="120" inputmode="numeric" aria-describedby="metronomeHint">
+        </label>
+        <label class="metronome-setting" for="metronomeBeats">
+          <span class="control-label">每小节拍数</span>
+          <select id="metronomeBeats">
+            <option value="1">1 拍（不重音）</option>
+            <option value="2">2 拍</option>
+            <option value="3">3 拍</option>
+            <option value="4" selected>4 拍</option>
+            <option value="5">5 拍</option>
+            <option value="6">6 拍</option>
+            <option value="7">7 拍</option>
+            <option value="8">8 拍</option>
+          </select>
+        </label>
+        <label class="metronome-setting" for="metronomeVolume">
+          <span class="control-label">节拍音量 <output id="metronomeVolumeValue" for="metronomeVolume">50%</output></span>
+          <input id="metronomeVolume" type="range" min="0" max="100" step="1" value="50">
+        </label>
+        <div class="metronome-monitor">
+          <div class="metronome-beats" id="metronomeBeatLights" aria-hidden="true"></div>
+          <p class="metronome-status" id="metronomeStatus" role="status">已停止 · 120 BPM · 每小节 4 拍</p>
+        </div>
+        <p class="sound-hint" id="metronomeHint">30–240 BPM，首拍重音。可边弹边调整，切换乐器或引擎不影响节拍；离开此页面会自动停止。</p>
+      </div>
     </section>
 
     <section class="piano-panel">

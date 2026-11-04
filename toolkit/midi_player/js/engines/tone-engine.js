@@ -109,6 +109,11 @@
             this.reverb = new Tone.Reverb({ decay: 2, wet: 0.2 }).connect(this.masterVolume);
             const defaultInstrument = new Tone.PolySynth(Tone.Synth).connect(this.reverb);
             this.instrumentPool = { default: defaultInstrument };
+            this.samplerLoads = new WeakMap();
+            this.liveInstrument = null;
+            this.liveNotes = new Map();
+            this.liveGeneration = 0;
+            this.disposed = false;
         }
 
         load(notes, tracks) {
@@ -151,7 +156,9 @@
         }
 
         async getInstrument(type) {
-            if (this.instrumentPool[type]) return this.instrumentPool[type];
+            if (this.instrumentPool[type]) {
+                return this.waitForInstrument(type, this.instrumentPool[type]);
+            }
 
             let instrument;
             if (type === 'gm_drum') {
@@ -178,19 +185,99 @@
 
             instrument.connect(this.reverb);
             this.instrumentPool[type] = instrument;
+            return this.waitForInstrument(type, instrument);
+        }
 
+        async waitForInstrument(type, instrument) {
             if (instrument.loaded === false) {
+                let timer;
                 try {
-                    await Tone.loaded();
+                    const timeout = new Promise((resolve, reject) => {
+                        timer = global.setTimeout(() => reject(new Error('音色采样加载超时')), 30000);
+                    });
+                    await Promise.race([this.samplerLoads.get(instrument), timeout]);
+                    if (instrument.loaded === false || instrument.disposed) {
+                        throw new Error('音色采样未加载完成');
+                    }
                 } catch (error) {
                     console.warn('音色采样加载失败，回退默认合成器:', type, error);
-                    if (type.startsWith('gm:')) {
-                        this.instrumentPool[type] = this.instrumentPool.default;
-                    }
+                    if (!instrument.disposed) instrument.dispose();
+                    if (this.instrumentPool[type] === instrument) delete this.instrumentPool[type];
+                    if (!this.disposed) this.onStatus('音色采样加载失败，已回退默认合成器');
+                    return this.instrumentPool.default;
+                } finally {
+                    global.clearTimeout(timer);
                 }
             }
 
-            return this.instrumentPool[type];
+            return instrument;
+        }
+
+        createSampler(options) {
+            let resolveLoad;
+            let rejectLoad;
+            const loaded = new Promise((resolve, reject) => {
+                resolveLoad = resolve;
+                rejectLoad = reject;
+            });
+            // A sampler's own readiness must not depend on unrelated downloads.
+            const instrument = new Tone.Sampler({
+                ...options,
+                onload: () => {
+                    if (!this.disposed && !instrument.disposed) options.onload?.();
+                    resolveLoad();
+                },
+                onerror: error => rejectLoad(error)
+            });
+            this.samplerLoads.set(instrument, loaded);
+            return instrument;
+        }
+
+        async prepareLiveInstrument(type = 'piano') {
+            this.allNotesOff();
+            this.liveInstrument = null;
+            const generation = ++this.liveGeneration;
+            await Tone.start();
+            const instrument = await this.getInstrument(type);
+            if (generation !== this.liveGeneration) throw new Error('音色准备已取消');
+            if (type !== 'default' && instrument === this.instrumentPool.default) {
+                throw new Error('所选音色采样加载失败，请选择其他音色');
+            }
+            this.liveInstrument = instrument;
+        }
+
+        noteOn(midi, velocity = 0.8) {
+            if (!this.liveInstrument || !Number.isInteger(midi) || midi < 0 || midi > 127) {
+                return false;
+            }
+            if (!Number.isFinite(velocity) || velocity <= 0) return false;
+            this.noteOff(midi);
+            const note = Tone.Frequency(midi, 'midi').toNote();
+            this.liveInstrument.triggerAttack(note, Tone.now(), Math.min(1, velocity));
+            this.liveNotes.set(midi, this.liveInstrument);
+            return true;
+        }
+
+        noteOff(midi) {
+            const instrument = this.liveNotes.get(midi);
+            if (!instrument) return false;
+            instrument.triggerRelease(Tone.Frequency(midi, 'midi').toNote(), Tone.now());
+            this.liveNotes.delete(midi);
+            return true;
+        }
+
+        allNotesOff() {
+            for (const midi of this.liveNotes.keys()) this.noteOff(midi);
+        }
+
+        dispose() {
+            this.stop(false);
+            this.disposed = true;
+            new Set(Object.values(this.instrumentPool)).forEach(instrument => instrument.dispose());
+            this.instrumentPool = {};
+            this.liveInstrument = null;
+            this.reverb.dispose();
+            this.masterVolume.dispose();
         }
 
         createGmInstrument(type) {
@@ -200,7 +287,7 @@
 
             const gmName = MidiPlayerCore.GM_PROGRAM_NAMES[program] || gmId;
             this.onStatus(`正在加载 GM 音色: ${gmName}...`);
-            const instrument = new Tone.Sampler({
+            const instrument = this.createSampler({
                 urls: GM_SPARSE_SAMPLE_URLS,
                 release: 1.1,
                 baseUrl: `${GM_SOUNDFONT_BASE_URL}${gmId}-mp3/`,
@@ -214,7 +301,7 @@
 
         createPianoInstrument() {
             this.onStatus('正在加载 钢琴 采样...');
-            const instrument = new Tone.Sampler({
+            const instrument = this.createSampler({
                 urls: PIANO_SAMPLE_URLS,
                 release: 1.2,
                 baseUrl: 'https://tonejs.github.io/audio/salamander/',
@@ -229,7 +316,7 @@
         createConfiguredSampler(type) {
             const config = SAMPLER_CONFIGS[type];
             this.onStatus(`正在加载 ${config.name} 采样...`);
-            const instrument = new Tone.Sampler({
+            const instrument = this.createSampler({
                 urls: CHROMATIC_SAMPLE_URLS,
                 release: 1.2,
                 baseUrl: config.baseUrl,
@@ -290,6 +377,8 @@
         }
 
         stop(resetToStart = true) {
+            this.liveGeneration++;
+            this.allNotesOff();
             this.running = false;
             Tone.Transport.loop = false;
             Tone.Transport.stop();
