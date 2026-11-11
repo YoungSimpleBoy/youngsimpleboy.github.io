@@ -1,233 +1,651 @@
-﻿<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Space Group Lab</title>
-    <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com" rel="preconnect">
-    <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-        (function () {
-            var savedTheme = localStorage.getItem("theme");
-            if (savedTheme === "light") {
-                document.documentElement.classList.add("light");
-            }
-        })();
-    </script>
-</head>
-<body>
-    <header class="topbar">
-        <div>
-            <h1>Space Group Lab</h1>
-            <p>晶体学空间群实验平台（第一阶段：Seitz 内核接入）</p>
-        </div>
-        <div class="top-actions">
-            <button class="theme-toggle" id="themeToggle" title="切换主题" aria-label="切换主题">
-                <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="5"></circle>
-                    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
-                </svg>
-                <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                </svg>
-            </button>
-        </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="从对称操作生成晶体空间群。可拆解的生成元、三维晶胞、正交投影与精确 Seitz 代数。"
+    />
+    <title>空间群 · Symmetry Atelier</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="layout.css" />
+  </head>
+  <body class="focused-layout">
+    <header class="masthead">
+      <a class="brand" href="./" aria-label="空间群实验室首页"
+        ><span class="brand-icon">✳</span
+        ><span>SYMMETRY <b>ATELIER</b><small>空间群实验室</small></span></a
+      >
+      <nav id="journey" aria-label="探索路径"></nav>
+      <button class="quiet reference-button" id="references-open">
+        A / A1 / B <span>↗</span>
+      </button>
     </header>
-
-    <main class="layout">
-        <aside class="panel">
-            <section class="card">
-                <h2>初始点（分数坐标）</h2>
-                <div class="grid-3">
-                    <label>X
-                        <input id="seed-x" type="number" step="0.01" min="0" max="1" value="0.23">
-                    </label>
-                    <label>Y
-                        <input id="seed-y" type="number" step="0.01" min="0" max="1" value="0.34">
-                    </label>
-                    <label>Z
-                        <input id="seed-z" type="number" step="0.01" min="0" max="1" value="0.61">
-                    </label>
-                </div>
-            </section>
-
-            <section class="card">
-                <h2>点群控件（对照）</h2>
-                <p class="hint">当前页面使用 Seitz 仿射运算。X/Y/Z 三轴可直接设置旋转（或反轴）与轴向分数平移 t；不再单列螺旋轴。平移输入可填小数 t（如 0.333），也可填整数 m（自动按 m/n 解释）。</p>
-                <div class="op-row op-row-axis">
-                    <span>Z 轴</span>
-                    <input id="z-order" type="number" min="0" max="12" step="1" value="4">
-                    <select id="z-mode">
-                        <option value="rot">n</option>
-                        <option value="roto">n-bar</option>
-                    </select>
-                    <input id="z-shift" type="number" step="0.01" min="-6" max="6" value="0" title="Z 轴平移：小数 t 或整数 m（自动按 m/n）">
-                </div>
-                <div class="op-row op-row-axis">
-                    <span>Y 轴</span>
-                    <input id="y-order" type="number" min="0" max="12" step="1" value="0">
-                    <select id="y-mode">
-                        <option value="rot">n</option>
-                        <option value="roto">n-bar</option>
-                    </select>
-                    <input id="y-shift" type="number" step="0.01" min="-6" max="6" value="0" title="Y 轴平移：小数 t 或整数 m（自动按 m/n）">
-                </div>
-                <div class="op-row op-row-axis">
-                    <span>X 轴</span>
-                    <input id="x-order" type="number" min="0" max="12" step="1" value="0">
-                    <select id="x-mode">
-                        <option value="rot">n</option>
-                        <option value="roto">n-bar</option>
-                    </select>
-                    <input id="x-shift" type="number" step="0.01" min="-6" max="6" value="0" title="X 轴平移：小数 t 或整数 m（自动按 m/n）">
-                </div>
-                <div class="op-row">
-                    <span>[111] 轴</span>
-                    <input id="d-order" type="number" min="0" max="12" step="1" value="0">
-                    <select id="d-mode">
-                        <option value="rot">n</option>
-                        <option value="roto">n-bar</option>
-                    </select>
-                </div>
-            </section>
-
-            <section class="card">
-                <h2>镜面 / 反演</h2>
-                <div class="checks">
-                    <label><input id="m-z" type="checkbox"> m(001)</label>
-                    <label><input id="m-y" type="checkbox"> m(010)</label>
-                    <label><input id="m-x" type="checkbox"> m(100)</label>
-                    <label><input id="inv" type="checkbox"> <span class="hm-overbar">1</span>（中心反演）</label>
-                </div>
-                <div class="op-row" style="margin-top:0.6rem;">
-                    <span>滑移面</span>
-                    <select id="glide-type">
-                        <option value="none">None</option>
-                        <option value="a">a</option>
-                        <option value="b">b</option>
-                        <option value="c" selected>c</option>
-                        <option value="n">n</option>
-                        <option value="d">d</option>
-                    </select>
-                    <select id="glide-normal">
-                        <option value="x">⊥ X</option>
-                        <option value="y" selected>⊥ Y</option>
-                        <option value="z">⊥ Z</option>
-                    </select>
-                </div>
-            </section>
-
-            <section class="card">
-                <h2>预设组合</h2>
-                <div class="preset-row">
-                    <select id="preset">
-                        <option value="custom">Custom</option>
-                        <option value="C1">C1</option>
-                        <option value="Ci">Ci</option>
-                        <option value="Cs">Cs</option>
-                        <option value="C2">C2</option>
-                        <option value="C3">C3</option>
-                        <option value="C4">C4</option>
-                        <option value="C6">C6</option>
-                        <option value="C2v">C2v</option>
-                        <option value="D2h">D2h</option>
-                        <option value="Th_like">m3-bar (T_h)</option>
-                    </select>
-                    <button id="apply-preset" type="button">应用预设</button>
-                </div>
-                <div class="btn-row">
-                    <button id="random-seed" type="button">随机点</button>
-                    <button id="reset-view" type="button">重置视角</button>
-                    <button id="recompute" type="button">重新计算</button>
-                </div>
-            </section>
-
-            <section class="card">
-                <h2>显示选项</h2>
-                <div class="checks">
-                    <label><input id="show-axes" type="checkbox" checked> 显示坐标轴</label>
-                    <label><input id="show-symmetry" type="checkbox" checked> 显示对称元素</label>
-                    <label><input id="show-hull" type="checkbox" checked> 显示凸包表面</label>
-                    <label class="range-control">
-                        <span>凸包表面不透明度</span>
-                        <div class="range-line">
-                            <input id="hull-opacity" type="range" min="0" max="100" step="1" value="100">
-                            <output id="hull-opacity-value" for="hull-opacity">100%</output>
-                        </div>
-                    </label>
-                    <label class="range-control">
-                        <span>邻胞元素透明度</span>
-                        <div class="range-line">
-                            <input id="neighbor-sym-opacity" type="range" min="0" max="100" step="1" value="34">
-                            <output id="neighbor-sym-opacity-value" for="neighbor-sym-opacity">34%</output>
-                        </div>
-                    </label>
-                    <label><input id="strict-style" type="checkbox" checked> 标准图示模式</label>
-                    <label><input id="auto-spin" type="checkbox"> 自动旋转视角</label>
-                </div>
-            </section>
-
-            <section class="card stats">
-                <h2>统计</h2>
-                <p>列表操作数：<strong id="gen-count">0</strong></p>
-                <p>闭包操作数：<strong id="op-count">1</strong></p>
-                <p>轨道点数量：<strong id="pt-count">1</strong></p>
-                <p id="warn" class="warn"></p>
-                <pre id="summary"></pre>
-            </section>
-
-            <section class="card diagnostics">
-                <h2>合法性诊断（非阻断）</h2>
-                <p class="hint">不阻止你探索“非标准组合”，只给出风险提示与参考匹配。</p>
-                <ul class="diagnostic-list">
-                    <li id="diag-growth">增长：-</li>
-                    <li id="diag-rotation">旋转阶：-</li>
-                    <li id="diag-translation">平移有理性：-</li>
-                    <li id="diag-match">标准匹配：-</li>
-                </ul>
-            </section>
-        </aside>
-
-        <section class="viewer-stack">
-            <section class="viewer-card" id="viewerCard">
-                <button class="viewer-fs-btn" id="viewerFsBtn" type="button" title="全屏显示可视化" aria-label="全屏显示可视化">⛶</button>
-                <canvas id="scene"></canvas>
-            </section>
-            <section class="three-views" aria-label="三视图">
-                <div class="three-view">
-                    <p>正视图 (X-Z)</p>
-                    <canvas id="view-front" aria-label="正视图"></canvas>
-                </div>
-                <div class="three-view">
-                    <p>俯视图 (X-Y)</p>
-                    <canvas id="view-top" aria-label="俯视图"></canvas>
-                </div>
-                <div class="three-view">
-                    <p>侧视图 (Y-Z)</p>
-                    <canvas id="view-side" aria-label="侧视图"></canvas>
-                </div>
-            </section>
-        </section>
-    </main>
-
-    <footer class="footer">
-        <div class="footer-links">
-            <a href="../../index.html" target="_blank" rel="noopener">个人主页</a>
-            <a href="https://github.com/YoungSimpleBoy" target="_blank" rel="noopener">GitHub</a>
-            <a href="mailto:2404716575@qq.com" target="_blank" rel="noopener">E-mail</a>
-            <a href="https://space.bilibili.com/52652807" target="_blank" rel="noopener">bilibili</a>
+    <main>
+      <section class="intro">
+        <div>
+          <div class="eyebrow">AN ATLAS BUILT FROM OPERATIONS</div>
+          <h1>让对称，<em>生长。</em></h1>
         </div>
-        <p class="copyright">© 2026 YoungSimpleBoy. All rights reserved.</p>
-    </footer>
-
-    <script src="core/seitz.js"></script>
-    <script src="data/space_groups_min.js"></script>
-    <script src="graphical_symbols.js"></script>
+        <div class="intro-equation">
+          <span>G = ⟨ g₁, g₂, … ; T ⟩</span
+          ><small>一个操作 · 一种规律 · 无限晶体</small>
+        </div>
+      </section>
+      <div class="workspace">
+        <aside class="catalog panel" hidden>
+          <div class="panel-heading">
+            <span id="catalog-title">空间群图谱</span
+            ><span id="catalog-count" class="muted mono">230</span>
+          </div>
+          <label class="search"
+            ><span>⌕</span
+            ><input
+              id="search"
+              type="search"
+              placeholder="编号 / Hermann–Mauguin"
+              aria-label="检索空间群"
+          /></label>
+          <div id="system-filters" class="system-filters"></div>
+          <div id="catalog" class="catalog-list"></div>
+          <div class="catalog-foot">
+            <span class="status-dot"></span
+            ><span id="catalog-foot">从生成元计算，而非预设点集</span>
+          </div>
+        </aside>
+        <section class="visual-column">
+          <section id="reciprocal-panel" class="reciprocal-panel panel" hidden>
+            <header class="reciprocal-heading">
+              <div>
+                <div class="eyebrow">
+                  INTERNATIONAL TABLES B · RECIPROCAL SPACE
+                </div>
+                <h2>对偶之间<span id="reciprocal-group"></span></h2>
+              </div>
+              <div>
+                <button id="reciprocal-wide" class="quiet" aria-pressed="false">
+                  宽幅 ↗
+                </button>
+                <button id="reciprocal-export" class="quiet">SVG ↓</button>
+              </div>
+            </header>
+            <nav
+              id="reciprocal-tabs"
+              class="reciprocal-tabs"
+              aria-label="倒易空间视图"
+            >
+              <button data-reciprocal-view="dual" class="active">对偶</button
+              ><button data-reciprocal-view="slice">截面</button
+              ><button data-reciprocal-view="phase">相位</button
+              ><button data-reciprocal-view="ewald">Ewald</button>
+            </nav>
+            <div class="reciprocal-inputs">
+              <div class="hkl-inputs" aria-label="反射指数">
+                <label
+                  >h<input
+                    id="reciprocal-h"
+                    type="number"
+                    min="-5"
+                    max="5"
+                    step="1"
+                    value="0" /></label
+                ><label
+                  >k<input
+                    id="reciprocal-k"
+                    type="number"
+                    min="-5"
+                    max="5"
+                    step="1"
+                    value="1" /></label
+                ><label
+                  >l<input
+                    id="reciprocal-l"
+                    type="number"
+                    min="-5"
+                    max="5"
+                    step="1"
+                    value="0"
+                /></label>
+              </div>
+              <label class="reciprocal-range"
+                >范围
+                <input
+                  id="reciprocal-extent"
+                  type="range"
+                  min="1"
+                  max="5"
+                  value="2"
+                /><output id="reciprocal-extent-value">±2</output></label
+              >
+              <label class="tiny"
+                ><input
+                  id="reciprocal-absent"
+                  type="checkbox"
+                  checked
+                />消光位置</label
+              >
+            </div>
+            <div id="reciprocal-slice-controls" class="reciprocal-extra" hidden>
+              <select id="reciprocal-slice-axis" aria-label="截面方向">
+                <option value="2">hkL</option>
+                <option value="1">hKl</option>
+                <option value="0">Hkl</option></select
+              ><label
+                >层
+                <input
+                  id="reciprocal-level"
+                  type="number"
+                  min="-5"
+                  max="5"
+                  value="0"
+              /></label>
+            </div>
+            <div id="reciprocal-ewald-controls" class="reciprocal-extra" hidden>
+              <label
+                >λ
+                <input
+                  id="reciprocal-wavelength"
+                  type="range"
+                  min="0.2"
+                  max="3"
+                  step="0.01"
+                  value="0.8"
+                /><output id="reciprocal-wavelength-value">0.80</output></label
+              ><label
+                >φ
+                <input
+                  id="reciprocal-angle"
+                  type="range"
+                  min="0"
+                  max="360"
+                  value="0"
+                /><output id="reciprocal-angle-value">0°</output></label
+              ><button id="reciprocal-bragg" class="quiet">
+                对准所选反射 ↗
+              </button>
+            </div>
+            <div id="reciprocal-scenes" class="reciprocal-scenes">
+              <svg
+                id="reciprocal-direct"
+                viewBox="0 0 600 420"
+                role="img"
+                aria-label="实空间晶胞和所选晶面族"
+              ></svg
+              ><svg
+                id="reciprocal-plot"
+                viewBox="0 0 600 420"
+                role="img"
+                aria-label="倒易空间交互图，拖动对偶视图旋转"
+              ></svg>
+            </div>
+            <div class="reciprocal-equation" id="reciprocal-equation"></div>
+            <div id="reciprocal-legend" class="reciprocal-legend">
+              <span><i class="r-allowed"></i>允许</span
+              ><span><i class="r-absent"></i>系统消光</span
+              ><span><i class="r-lattice">×</i>格心排除</span
+              ><span><i class="r-zero"></i>模型零点</span>
+            </div>
+            <div class="reciprocal-metrics" id="reciprocal-metrics"></div>
+            <div class="reciprocal-evidence">
+              <div class="reciprocal-evidence-title">
+                <span id="reciprocal-status"></span
+                ><span id="reciprocal-count" class="muted"></span>
+              </div>
+              <div id="reciprocal-witnesses"></div>
+            </div>
+            <div class="reciprocal-presets" id="reciprocal-presets">
+              <button data-reciprocal-preset="4" data-hkl="0,1,0">
+                2₁ · 010</button
+              ><button data-reciprocal-preset="76" data-hkl="0,0,1">
+                4₁ · 001</button
+              ><button data-reciprocal-preset="229" data-hkl="1,0,0">
+                I · 100</button
+              ><button data-reciprocal-preset="225" data-hkl="1,0,0">
+                F · 100</button
+              ><button data-reciprocal-preset="227" data-hkl="2,0,0">
+                d · 200
+              </button>
+            </div>
+            <footer class="reciprocal-note">
+              <span id="reciprocal-model">等散射点模型 · fⱼ = 1</span
+              ><a href="docs/RECIPROCAL.md" target="_blank">B · 约定 ↗</a>
+            </footer>
+          </section>
+          <div class="element-toolbar panel">
+            <div class="element-overview">
+              <span id="element-summary">完整对称元素</span
+              ><button id="export-element-svg" class="quiet">元素 SVG ↓</button
+              ><button id="symbol-legend" class="quiet">手册图例 ↗</button>
+            </div>
+            <div
+              id="element-filters"
+              class="element-filters"
+              aria-label="对称元素图层"
+            ></div>
+            <div class="projection-layout">
+              <label
+                for="symbol-scale"
+                title="调整图符与高度字号，保持几何位置不变"
+                >图符</label
+              >
+              <input
+                id="symbol-scale"
+                type="range"
+                min="60"
+                max="120"
+                step="5"
+                value="85"
+                aria-label="投影图符与高度字号"
+              />
+              <output id="symbol-scale-value" for="symbol-scale">85%</output>
+              <button
+                id="wide-view"
+                class="quiet"
+                aria-pressed="false"
+                title="展开绘图区"
+              >
+                宽幅 ↗
+              </button>
+            </div>
+          </div>
+          <div class="stage panel" data-view="projection">
+            <div class="scene-mode" id="scene-mode">
+              <button data-view="projection" class="active">手册投影</button
+              ><button data-view="structure">三维结构</button
+              ><button data-view="focus">单元素</button>
+            </div>
+            <div class="stage-head">
+              <div>
+                <div class="eyebrow" id="group-kicker">MONOCLINIC · № 014</div>
+                <h2 id="group-symbol">P 2₁/c</h2>
+                <div class="group-meta" id="group-meta"></div>
+              </div>
+              <div class="stage-controls">
+                <button
+                  id="reset-camera"
+                  class="icon-button"
+                  title="重置视角"
+                  aria-label="重置视角"
+                >
+                  ⟲</button
+                ><button
+                  id="spin"
+                  class="icon-button"
+                  title="自动旋转"
+                  aria-label="自动旋转"
+                  aria-pressed="false"
+                >
+                  ◌</button
+                ><button
+                  id="fullscreen"
+                  class="icon-button"
+                  title="全屏晶胞"
+                  aria-label="全屏晶胞"
+                >
+                  ⛶
+                </button>
+              </div>
+            </div>
+            <svg
+              id="manual-plot"
+              viewBox="0 0 350 280"
+              role="img"
+              aria-label="全部对称元素的手册式投影"
+            ></svg>
+            <button id="element-position" class="element-position" title="打开元素清单" aria-label="打开选中元素详情或元素清单"></button>
+            <div class="manual-axis segmented" id="manual-axis">
+              <button data-manual-axis="0">沿 a</button
+              ><button data-manual-axis="1">沿 b</button
+              ><button data-manual-axis="2" class="active">沿 c</button>
+            </div>
+            <canvas
+              id="scene"
+              aria-label="三维晶胞；拖动旋转，滚轮缩放"
+              tabindex="0"
+            ></canvas>
+            <div class="scene-annotation">
+              <span class="dot coral"></span>起始点
+              <span class="dot teal"></span>等价点
+              <span id="point-count"></span>
+            </div>
+            <div class="scene-formula" id="scene-formula">r′ = Rr + t</div>
+            <div class="view-options">
+              <label><input type="checkbox" id="show-orbit" />位置轨道</label>
+              <label
+                ><input
+                  type="checkbox"
+                  id="show-elements"
+                  checked
+                />对称元素</label
+              ><label><input type="checkbox" id="show-neighbors" />邻胞</label
+              ><label><input type="checkbox" id="show-labels" />坐标</label
+              ><label
+                ><input
+                  type="checkbox"
+                  id="show-motif"
+                  checked
+                />手性基元</label
+              ><span>拖动旋转 · 滚轮缩放</span>
+            </div>
+          </div>
+          <div class="projection-panel panel">
+            <div class="panel-heading">
+              <div>平面投影 <span class="tiny muted">ORTHOGRAPHIC</span></div>
+              <div class="segmented" id="projection-axis">
+                <button data-axis="0">沿 a</button
+                ><button data-axis="1">沿 b</button
+                ><button data-axis="2" class="active">沿 c</button>
+              </div>
+              <button
+                id="export-svg"
+                class="quiet"
+                title="导出当前一般位置投影"
+              >
+                SVG ↓
+              </button>
+            </div>
+            <div class="projection-pair">
+              <div class="projection-view">
+                <div class="plot-title">
+                  一般位置 ↗ <span id="projection-subtitle"></span>
+                </div>
+                <svg
+                  id="position-plot"
+                  viewBox="0 0 350 280"
+                  role="img"
+                  aria-label="一般位置正交投影"
+                ></svg>
+              </div>
+              <div class="projection-view">
+                <div class="plot-title">
+                  <label
+                    ><input type="checkbox" id="all-elements" checked />
+                    完整元素</label
+                  >
+                  <span id="element-title"></span>
+                </div>
+                <svg
+                  id="element-plot"
+                  viewBox="0 0 350 280"
+                  role="img"
+                  aria-label="所选操作的对称元素投影"
+                ></svg>
+              </div>
+            </div>
+            <div class="projection-legend">
+              <span>○ 保持手性 · ◯′ 反转手性</span
+              ><span id="height-label">标注：沿投影轴的分数坐标</span
+              ><button class="text-button" id="projection-note">图例 ⓘ</button>
+            </div>
+          </div>
+          <div class="relations-panel panel" id="relations-panel" hidden></div>
+        </section>
+        <aside id="workbench" class="inspector panel" hidden>
+          <div class="panel-heading">
+            生成工作台 <span class="tiny mono" id="closure-count"></span>
+          </div>
+          <div class="setting-line">
+            <label for="setting">SETTING</label
+            ><select id="setting" aria-label="Hall 设置"></select>
+          </div>
+          <div class="section-title">
+            <span>生成元</span>
+            <div>
+              <button
+                class="quiet"
+                id="restore-generators"
+                title="恢复所选空间群生成元"
+              >
+                重置</button
+              ><button class="add-button" id="add-generator">＋ 添加</button>
+            </div>
+          </div>
+          <div class="integer-translations">
+            <span>ℤ³</span><button data-translation="0">＋a</button
+            ><button data-translation="1">＋b</button
+            ><button data-translation="2">＋c</button>
+          </div>
+          <div id="generators" class="generators"></div>
+          <div class="closure-equation">{R₁|t₁}{R₂|t₂} = {R₁R₂|R₁t₂+t₁}</div>
+          <div id="match-status" class="match-status" role="status"></div>
+          <div class="element-inspection">
+            <div class="section-title">
+              <span
+                >完整元素
+                <span id="element-list-count" class="muted"></span></span
+              ><button id="clear-element" class="quiet">取消选择</button>
+            </div>
+            <div id="element-list" class="element-list"></div>
+            <div id="selected-element-info" class="selected-element-info"></div>
+          </div>
+          <div class="section-title">
+            <span>操作 <span class="muted" id="op-index"></span></span>
+            <div class="operation-nav">
+              <button id="prev-op" aria-label="上一操作">←</button
+              ><button id="next-op" aria-label="下一操作">→</button>
+            </div>
+          </div>
+          <div class="operation-focus">
+            <div>
+              <strong id="op-symbol"></strong><span id="op-kind"></span>
+            </div>
+            <div id="op-triplet" class="mono"></div>
+            <div id="seitz-matrix" class="seitz-matrix"></div>
+            <div class="intrinsic mono" id="intrinsic"></div>
+          </div>
+          <div class="motion-options" id="motion-options">
+            <button data-motion="combined" class="active">完整操作</button
+            ><button data-motion="decomposed">拆分 点操作 → 平移</button>
+          </div>
+          <div class="animation-control">
+            <button id="play" title="播放所选操作" aria-label="播放所选操作">
+              ▶</button
+            ><input
+              id="progress"
+              type="range"
+              min="0"
+              max="1000"
+              value="1000"
+              aria-label="操作动画进度"
+            /><span id="progress-label">1.00</span>
+          </div>
+          <div class="section-title">
+            <span>等价操作</span><span class="tiny muted">mod ℤ³</span>
+          </div>
+          <div id="operations" class="operation-list"></div>
+          <div class="seed-block">
+            <div class="section-title">
+              <span>起始点 r</span
+              ><button class="quiet" id="random-seed">↝ 随机</button>
+            </div>
+            <div class="seed-inputs">
+              <label
+                >x<input
+                  id="seed-x"
+                  type="number"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value="0.17" /></label
+              ><label
+                >y<input
+                  id="seed-y"
+                  type="number"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value="0.29" /></label
+              ><label
+                >z<input
+                  id="seed-z"
+                  type="number"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value="0.37"
+              /></label>
+            </div>
+            <div id="orbit-info" class="tiny muted"></div>
+          </div>
+          <div class="example-block">
+            <label for="example">晶体原型</label
+            ><select id="example">
+              <option value="">抽象一般位置</option>
+            </select>
+            <div id="example-source" class="tiny muted"></div>
+          </div>
+          <button id="export-json" class="export-button">
+            导出生成元与操作 <span>JSON ↗</span>
+          </button>
+        </aside>
+      </div>
+      <footer>
+        <span
+          >SYMMETRY ATELIER <span class="muted">/</span> 由生成元到空间群</span
+        ><span id="data-credit"
+          >Seitz algebra · Hall settings · IUCr conventions</span
+        >
+      </footer>
+    </main>
+    <dialog id="generator-dialog">
+      <form id="generator-form">
+        <div class="dialog-heading">
+          <div>
+            <div class="eyebrow">COMPOSE A SYMMETRY</div>
+            <h2>添一笔对称</h2>
+          </div>
+          <button
+            type="button"
+            class="icon-button close-dialog"
+            aria-label="关闭"
+          >
+            ×
+          </button>
+        </div>
+        <div class="builder-controls">
+          <label
+            >元素<select id="element-kind">
+              <option value="rotation">旋转 n</option>
+              <option value="screw">螺旋 nₘ</option>
+              <option value="mirror">镜面 m</option>
+              <option value="glide">滑移 a / b / c / n / d</option>
+              <option value="inversion">反演 1̅</option>
+              <option value="rotoinversion">旋转反演 n̅</option>
+              <option value="translation">平移 t</option>
+            </select></label
+          ><label
+            >方向 / 法向<select id="element-axis">
+              <option value="2">c · [001]</option>
+              <option value="1">b · [010]</option>
+              <option value="0">a · [100]</option>
+              <option value="3">[111] · 三重轴</option>
+            </select></label
+          ><label
+            >阶数 n<select id="element-order">
+              <option>2</option>
+              <option>3</option>
+              <option>4</option>
+              <option>6</option>
+            </select></label
+          ><label
+            >螺距 m / n<select id="element-screw">
+              <option value="1">1 / n</option>
+              <option value="2">2 / n</option>
+              <option value="3">3 / n</option>
+              <option value="4">4 / n</option>
+              <option value="5">5 / n</option>
+            </select></label
+          ><label
+            >滑移 / 平移<select id="element-glide">
+              <option value="a1">a · 整胞</option>
+              <option value="b1">b · 整胞</option>
+              <option value="c1">c · 整胞</option>
+              <option value="a" selected>a / 2</option>
+              <option value="b">b / 2</option>
+              <option value="c">c / 2</option>
+              <option value="n">n · 对角 ½</option>
+              <option value="d">d · 对角 ¼</option>
+              <option value="I">I · ½,½,½</option>
+              <option value="C">C · ½,½,0</option>
+              <option value="R">R · ⅔,⅓,⅓</option>
+            </select></label
+          >
+        </div>
+        <div class="section-title">
+          轴上的点 / 面上的点 <span class="tiny muted">分数坐标</span>
+        </div>
+        <div class="origin-inputs">
+          <input id="origin-x" value="0" aria-label="对称元素位置 x" /><input
+            id="origin-y"
+            value="0"
+            aria-label="对称元素位置 y"
+          /><input id="origin-z" value="0" aria-label="对称元素位置 z" />
+        </div>
+        <div class="builder-preview mono" id="builder-preview"></div>
+        <details id="matrix-details">
+          <summary>直接编辑 { R | t }</summary>
+          <div id="matrix-inputs" class="matrix-inputs"></div>
+          <small class="muted"
+            >t 支持分数；R 为当前晶胞基底下的整数矩阵。</small
+          >
+        </details>
+        <div id="builder-error" role="alert"></div>
+        <div class="dialog-actions">
+          <span class="tiny muted">以当前晶格度量检验相容性</span
+          ><button type="submit" class="primary-button">加入生成元 ＋</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="reference-dialog">
+      <div class="dialog-heading">
+        <div>
+          <div class="eyebrow">SOURCES & CONVENTIONS</div>
+          <h2>数据与约定</h2>
+        </div>
+        <button class="icon-button close-dialog" aria-label="关闭">×</button>
+      </div>
+      <div id="reference-content" class="reference-content"></div>
+    </dialog>
+    <dialog id="projection-dialog">
+      <div class="dialog-heading">
+        <div>
+          <div class="eyebrow">ORTHOGRAPHIC PROJECTION</div>
+          <h2 id="large-projection-title"></h2>
+          <small id="large-projection-caption" class="muted"></small>
+        </div>
+        <button class="icon-button close-dialog" aria-label="关闭">×</button>
+      </div>
+      <svg
+        id="large-projection"
+        viewBox="0 0 350 280"
+        role="img"
+        aria-label="放大投影"
+      ></svg>
+    </dialog>
+    <dialog id="legend-dialog">
+      <div class="dialog-heading">
+        <div>
+          <div class="eyebrow">INTERNATIONAL TABLES · GRAPHICAL SYMBOLS</div>
+          <h2>对称元素图例</h2>
+        </div>
+        <button class="icon-button close-dialog" aria-label="关闭">×</button>
+      </div>
+      <div id="symbol-gallery" class="symbol-gallery"></div>
+      <p class="tiny muted">
+        符号随投影方向改变；分数标注给出元素高度。点选元素可查看其准确位置与关联操作。
+      </p>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script src="data/space-groups.js"></script>
+    <script src="data/learning.js"></script>
+    <script src="core/crystal.js"></script>
+    <script src="core/projection-symbols.js"></script>
+    <script src="core/element-inventory.js"></script>
+    <script src="core/reciprocal.js"></script>
+    <script src="core/reciprocal-view.js"></script>
+    <script src="layout.js"></script>
+    <script src="reciprocal-app.js"></script>
     <script src="app.js"></script>
-</body>
+  </body>
 </html>
-
-
-

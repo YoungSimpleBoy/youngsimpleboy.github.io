@@ -1,0 +1,19 @@
+{
+  "generator": "scripts/generate_space_groups.py",
+  "spglibVersion": "2.7.0",
+  "spaceGroupTypes": 230,
+  "hallSettings": 530,
+  "operationRepresentatives": 7388,
+  "translationDenominator": 24,
+  "sha256": "6876708044d64d1d1b52b055fc051bdf1817101951580020665b6e585087bf3c",
+  "checks": [
+    "spglib version pinned",
+    "230 types / 530 settings",
+    "unimodular integer matrices",
+    "exact translations on denominator 24",
+    "identity and unique operations",
+    "multiplicity = point-group order \u00d7 centering multiplicity",
+    "exact derived-generator closure"
+  ],
+  "independentValidation": "Run node scripts/validate-data.cjs for exhaustive pairwise closure, inverses, reference cases and all generators on the emitted artifact."
+}
