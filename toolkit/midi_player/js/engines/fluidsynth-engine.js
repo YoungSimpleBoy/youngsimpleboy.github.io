@@ -674,6 +674,15 @@
             return true;
         }
 
+        previewNotes(notes, duration = 0.8) {
+            const played = notes.filter(note => this.noteOn(note.midi, note.velocity || 0.8));
+            if (!played.length) return false;
+            global.setTimeout(() => {
+                for (const note of played) this.noteOff(note.midi);
+            }, Math.max(0.1, duration) * 1000);
+            return true;
+        }
+
         allNotesOff() {
             for (const midi of this.liveNotes) this.noteOff(midi);
         }

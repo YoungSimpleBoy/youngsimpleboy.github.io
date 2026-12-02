@@ -266,6 +266,21 @@
             return true;
         }
 
+        previewNotes(notes, duration = 0.8) {
+            if (!this.liveInstrument || !Array.isArray(notes) || !notes.length) return false;
+            const validNotes = notes.filter(note => Number.isInteger(note.midi));
+            if (!validNotes.length) return false;
+            const names = validNotes.map(note => Tone.Frequency(note.midi, 'midi').toNote());
+            const velocity = Math.min(1, Math.max(...validNotes.map(note => note.velocity || 0.8)));
+            this.liveInstrument.triggerAttackRelease(
+                names,
+                Math.max(0.1, duration),
+                Tone.now(),
+                velocity
+            );
+            return true;
+        }
+
         allNotesOff() {
             for (const midi of this.liveNotes.keys()) this.noteOff(midi);
         }

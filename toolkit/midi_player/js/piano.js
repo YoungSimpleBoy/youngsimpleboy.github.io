@@ -132,6 +132,7 @@ let audioReady = false;
 let audioLoadPromise = null;
 let currentSoundFontUrl = null;
 let saveStatusTimer = null;
+let practice = null;
 
 const sourceNotes = new Map();
 const noteSources = new Map();
@@ -424,6 +425,7 @@ function renderPiano() {
   elements.piano.appendChild(whiteLayer);
   for (const key of blackKeys) elements.piano.appendChild(key);
   updatePianoActiveStates();
+  practice?.updateHighlights();
 }
 
 function createPianoKey(slot, midi, isBlack) {
@@ -512,6 +514,7 @@ async function pressSlot(slot, source, velocity = 0.86) {
   sustainedNotes.delete(midi);
   updatePianoActiveStates();
   updateNowPlaying();
+  practice?.onNoteOn(midi);
 
   if (!isFirstSource) return;
   const session = {};
@@ -548,6 +551,7 @@ function releaseSource(source) {
   }
   updatePianoActiveStates();
   updateNowPlaying();
+  practice?.onNoteOff(midi);
 }
 
 function releaseMidi(midi) {
@@ -862,9 +866,36 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => metronome.stop());
 
+async function demoPracticeNotes(notes, duration) {
+  if (!await ensureAudio()) return false;
+  return audioEngine.previewNotes(notes, duration);
+}
+
 initializeTheme();
 initializeMetronome();
 renderInstruments();
 renderRange();
 renderPiano();
 renderMapping();
+practice = window.PianoPractice.create({
+  baseMidi: BASE_MIDI,
+  minShift: MIN_OCTAVE_SHIFT,
+  maxShift: MAX_OCTAVE_SHIFT,
+  get minMidi() { return slotToMidi(0); },
+  get maxMidi() { return slotToMidi(KEY_COUNT - 1); },
+  slotToMidi,
+  midiToNoteName,
+  bindingForMidi: midi => {
+    const slot = midi - BASE_MIDI - octaveShift * 12;
+    return slot >= 0 && slot < KEY_COUNT ? mapping[slot]?.label : null;
+  },
+  setOctaveShift: shift => {
+    if (shift === octaveShift) return;
+    releaseAll();
+    octaveShift = shift;
+    refreshNoteLabels();
+  },
+  releaseAll,
+  demoNotes: demoPracticeNotes,
+});
+practice.updateHighlights();

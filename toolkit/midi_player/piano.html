@@ -8,11 +8,13 @@
   <link rel="stylesheet" href="css/toolkit-shared.css">
   <link rel="stylesheet" href="css/piano.css">
   <script src="https://unpkg.com/tone@14.7.77/build/Tone.js"></script>
+  <script src="https://unpkg.com/@tonejs/midi"></script>
   <script src="js/core/midi-utils.js" defer></script>
   <script src="js/core/metronome.js" defer></script>
   <script src="js/engines/audio-engine.js" defer></script>
   <script src="js/engines/tone-engine.js" defer></script>
   <script src="js/engines/fluidsynth-engine.js" defer></script>
+  <script src="js/piano-practice.js" defer></script>
   <script src="js/piano.js" defer></script>
 </head>
 <body>
@@ -49,7 +51,15 @@
       </div>
     </section>
 
-    <section class="control-panel" aria-label="钢琴控制">
+    <details class="settings-panel" id="settingsPanel">
+      <summary>
+        <span>
+          <strong>演奏设置</strong>
+          <small>音色、音域、音量、踏板与节拍器</small>
+        </span>
+        <span class="summary-action">展开设置</span>
+      </summary>
+      <section class="control-panel" aria-label="钢琴控制">
       <div class="sound-controls" aria-label="音色设置">
         <label class="sound-control" for="audioEngineSelect">
           <span class="control-label">播放引擎</span>
@@ -120,6 +130,96 @@
         </div>
         <p class="sound-hint" id="metronomeHint">30–240 BPM，首拍重音。可边弹边调整，切换乐器或引擎不影响节拍；离开此页面会自动停止。</p>
       </div>
+      </section>
+    </details>
+
+    <section class="practice-panel" id="practicePanel" aria-labelledby="practiceTitle">
+      <div class="practice-heading">
+        <div>
+          <p class="section-kicker">FOLLOW ALONG</p>
+          <h2 id="practiceTitle">MIDI 跟弹</h2>
+          <p>选一条音轨，看着亮起的琴键和电脑按键弹。跟弹模式会在弹对后自动进入下一组。</p>
+        </div>
+        <span class="practice-progress" id="practiceProgress">尚未加载 MIDI</span>
+      </div>
+
+      <div class="practice-source">
+        <input id="practiceFile" type="file" accept=".mid,.midi" hidden>
+        <button class="control-button" id="practiceUpload" type="button">上传 MIDI</button>
+        <label class="practice-select" for="practiceExample">
+          <span>示例</span>
+          <select id="practiceExample">
+            <option value="">选择示例 MIDI…</option>
+            <option value="example_midi/example01.mid">示例 1</option>
+            <option value="example_midi/example02.mid">示例 2</option>
+            <option value="example_midi/example03.mid">示例 3</option>
+            <option value="example_midi/example04.mid">示例 4</option>
+            <option value="example_midi/example05.mid">示例 5</option>
+          </select>
+        </label>
+        <label class="practice-select" for="practiceTrack">
+          <span>练习音轨</span>
+          <select id="practiceTrack" disabled>
+            <option>请先加载 MIDI</option>
+          </select>
+        </label>
+        <label class="practice-check">
+          <input id="practiceAutoOctave" type="checkbox" checked>
+          <span>自动调整八度</span>
+        </label>
+      </div>
+
+      <div class="practice-range" id="practiceRange" hidden>
+        <div class="practice-range-heading">
+          <span class="control-label">练习范围</span>
+          <output id="practiceRangeLabel">全曲</output>
+          <button id="practiceRangeAll" type="button">全曲</button>
+        </div>
+        <div class="practice-ruler-scroll" id="practiceRulerScroll">
+          <div class="practice-ruler" id="practiceRuler" role="group" aria-label="点击或拖动选择练习小节"></div>
+        </div>
+        <p>点击选择一个小节，按住拖过多个小节即可选择区间。</p>
+      </div>
+
+      <div class="practice-stage" id="practiceStage" hidden>
+        <div class="practice-target">
+          <span class="control-label">现在弹</span>
+          <strong id="practiceNotes">—</strong>
+          <span class="practice-keys" id="practiceKeys">—</span>
+          <span class="practice-feedback" id="practiceFeedback" role="status">准备好后，同时按下这些音。</span>
+        </div>
+        <div class="practice-waterfall">
+          <div class="waterfall-heading">
+            <span>接下来</span>
+            <div class="waterfall-tools">
+              <label class="waterfall-speed" for="practiceDemoRate">
+                <span>试听速度</span>
+                <input id="practiceDemoRate" type="range" min="0.5" max="2" step="0.25" value="1">
+                <output id="practiceDemoRateValue" for="practiceDemoRate">×1.0</output>
+              </label>
+              <small class="waterfall-legend"><i></i>白键 <i class="black"></i>黑键</small>
+            </div>
+          </div>
+          <svg id="practiceUpcoming" class="practice-upcoming" viewBox="0 0 720 190" role="img" aria-label="后续音符瀑布流"></svg>
+        </div>
+      </div>
+
+      <div class="practice-transport" id="practiceTransport" hidden>
+        <button class="control-button square" id="practicePrevious" type="button" aria-label="上一组音符">←</button>
+        <button class="control-button primary" id="practiceToggle" type="button">开始跟弹</button>
+        <button class="control-button square" id="practiceNext" type="button" aria-label="下一组音符">→</button>
+        <button class="control-button" id="practiceDemo" type="button">试听小节</button>
+        <button class="control-button" id="practiceRestart" type="button">回到开头</button>
+        <label class="practice-check">
+          <input id="practiceAutoAdvance" type="checkbox" checked>
+          <span>弹对自动前进</span>
+        </label>
+        <label class="practice-check">
+          <input id="practiceLoop" type="checkbox">
+          <span>循环练习</span>
+        </label>
+      </div>
+      <p class="practice-status" id="practiceStatus" role="status">无需五线谱：金色琴键是目标，字母提示对应当前键盘映射。</p>
     </section>
 
     <section class="piano-panel">
@@ -135,7 +235,14 @@
       </div>
     </section>
 
-    <section class="mapping-panel" id="mappingPanel">
+    <details class="mapping-panel" id="mappingPanel">
+      <summary>
+        <span>
+          <strong>自定义键盘映射</strong>
+          <small>修改琴键与延音踏板对应的电脑按键</small>
+        </span>
+        <span class="summary-action">展开映射</span>
+      </summary>
       <div class="mapping-header">
         <div>
           <p class="section-kicker">KEY MAPPING</p>
@@ -167,7 +274,7 @@
 
       <div class="mapping-grid" id="mappingGrid"></div>
       <p class="mapping-save-status" id="mappingSaveStatus" aria-live="polite">映射会自动保存在当前浏览器中。</p>
-    </section>
+    </details>
   </main>
 
   <footer class="footer">

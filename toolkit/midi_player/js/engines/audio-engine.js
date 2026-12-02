@@ -111,6 +111,10 @@
             return this.activeEngine.noteOff(midi);
         }
 
+        previewNotes(notes, duration) {
+            return this.activeEngine.previewNotes(notes, duration);
+        }
+
         allNotesOff() {
             return this.activeEngine.allNotesOff();
         }
