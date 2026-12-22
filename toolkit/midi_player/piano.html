@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="支持乐器与音源引擎切换、鼠标、触摸和自定义电脑键盘映射的在线模拟钢琴">
+  <meta name="description" content="在线模拟钢琴，支持移调、延音、节拍器、和弦分步练习和 MIDI 跟弹">
   <title>模拟钢琴</title>
   <link rel="stylesheet" href="css/toolkit-shared.css">
   <link rel="stylesheet" href="css/piano.css">
@@ -37,27 +37,13 @@
       </nav>
     </header>
 
-    <section class="hero-panel">
-      <div class="hero-copy">
-        <span class="status-dot" id="audioStatusDot" aria-hidden="true"></span>
-        <div>
-          <p class="hero-title" id="audioStatus" role="status">钢琴 · 首次演奏将加载音色</p>
-          <p class="hero-description">使用鼠标、触摸或电脑键盘演奏。首次发声需要点击或按下任意已映射按键。</p>
-        </div>
-      </div>
-      <div class="now-playing" aria-live="polite">
-        <span>当前音符</span>
-        <strong id="nowPlaying">—</strong>
-      </div>
-    </section>
-
     <details class="settings-panel" id="settingsPanel">
       <summary>
-        <span>
-          <strong>演奏设置</strong>
-          <small>音色、音域、音量、踏板与节拍器</small>
+        <span class="instrument-status">
+          <span class="status-dot loading" id="audioStatusDot" aria-hidden="true"></span>
+          <strong id="audioStatus" role="status">钢琴 · 首次弹奏时加载</strong>
         </span>
-        <span class="summary-action">展开设置</span>
+        <span class="settings-label">音色、音量与节拍器 <span class="summary-action"></span></span>
       </summary>
       <section class="control-panel" aria-label="钢琴控制">
       <div class="sound-controls" aria-label="音色设置">
@@ -76,27 +62,11 @@
         <p class="sound-hint" id="soundHint">采样音色首次使用需要下载。切换音色或引擎会停止当前音符。</p>
       </div>
 
-      <div class="control-group octave-control">
-        <span class="control-label">音域</span>
-        <button class="control-button square" id="octaveDown" type="button" aria-label="降低一个八度">−</button>
-        <strong id="octaveRange">G3 – G6</strong>
-        <button class="control-button square" id="octaveUp" type="button" aria-label="升高一个八度">＋</button>
-      </div>
-
       <label class="control-group slider-control" for="volumeSlider">
         <span class="control-label">音量</span>
         <input id="volumeSlider" type="range" min="-30" max="0" value="-8" step="1">
         <output id="volumeValue" for="volumeSlider">-8 dB</output>
       </label>
-
-      <button class="control-button sustain-button" id="sustainButton" type="button" aria-pressed="false">
-        <span class="pedal-light" aria-hidden="true"></span>
-        延音踏板
-        <span class="shortcut-hint" id="sustainShortcut">空格</span>
-        <strong id="sustainState">关闭</strong>
-      </button>
-
-      <button class="control-button" id="releaseAllButton" type="button">停止全部音符</button>
 
       <div class="metronome-controls" role="group" aria-label="节拍器">
         <div class="metronome-heading">
@@ -135,40 +105,39 @@
 
     <section class="practice-panel" id="practicePanel" aria-labelledby="practiceTitle">
       <div class="practice-heading">
-        <div>
-          <p class="section-kicker">FOLLOW ALONG</p>
-          <h2 id="practiceTitle">MIDI 跟弹</h2>
-          <p>选一条音轨，看着亮起的琴键和电脑按键弹。跟弹模式会在弹对后自动进入下一组。</p>
-        </div>
+        <h2 id="practiceTitle">MIDI 跟弹</h2>
         <span class="practice-progress" id="practiceProgress">尚未加载 MIDI</span>
+        <button type="button" class="text-button" id="practiceClear" disabled>退出练习</button>
       </div>
-
       <div class="practice-source">
         <input id="practiceFile" type="file" accept=".mid,.midi" hidden>
         <button class="control-button" id="practiceUpload" type="button">上传 MIDI</button>
-        <label class="practice-select" for="practiceExample">
-          <span>示例</span>
-          <select id="practiceExample">
-            <option value="">选择示例 MIDI…</option>
-            <option value="example_midi/example01.mid">示例 1</option>
-            <option value="example_midi/example02.mid">示例 2</option>
-            <option value="example_midi/example03.mid">示例 3</option>
-            <option value="example_midi/example04.mid">示例 4</option>
-            <option value="example_midi/example05.mid">示例 5</option>
-          </select>
-        </label>
-        <label class="practice-select" for="practiceTrack">
-          <span>练习音轨</span>
-          <select id="practiceTrack" disabled>
-            <option>请先加载 MIDI</option>
-          </select>
-        </label>
+        <select id="practiceExample" aria-label="示例曲目">
+          <option value="">选择练习曲…</option>
+          <option value="example_midi/chord-study.mid">和弦入门 · C 大调 8 小节</option>
+          <option value="example_midi/example01.mid">示例 1</option>
+          <option value="example_midi/example02.mid">示例 2</option>
+          <option value="example_midi/example03.mid">示例 3</option>
+          <option value="example_midi/example04.mid">示例 4</option>
+          <option value="example_midi/example05.mid">示例 5</option>
+        </select>
+        <select id="practiceTrack" aria-label="练习音轨" disabled>
+          <option>练习音轨</option>
+        </select>
         <label class="practice-check">
           <input id="practiceAutoOctave" type="checkbox" checked>
-          <span>自动调整八度</span>
+          自动调整八度
         </label>
       </div>
-
+      <div class="chord-options">
+        <label for="chordMode">和弦练法</label>
+        <select id="chordMode" aria-describedby="chordHint">
+          <option value="step">分步弹</option>
+          <option value="strict">同时弹</option>
+          <option value="assist">一键和弦</option>
+        </select>
+        <span id="chordHint">逐个弹出目标音，松手也算。集齐后听完整和弦。</span>
+      </div>
       <div class="practice-range" id="practiceRange" hidden>
         <div class="practice-range-heading">
           <span class="control-label">练习范围</span>
@@ -182,12 +151,6 @@
       </div>
 
       <div class="practice-stage" id="practiceStage" hidden>
-        <div class="practice-target">
-          <span class="control-label">现在弹</span>
-          <strong id="practiceNotes">—</strong>
-          <span class="practice-keys" id="practiceKeys">—</span>
-          <span class="practice-feedback" id="practiceFeedback" role="status">准备好后，同时按下这些音。</span>
-        </div>
         <div class="practice-waterfall">
           <div class="waterfall-heading">
             <span>接下来</span>
@@ -208,6 +171,7 @@
         <button class="control-button square" id="practicePrevious" type="button" aria-label="上一组音符">←</button>
         <button class="control-button primary" id="practiceToggle" type="button">开始跟弹</button>
         <button class="control-button square" id="practiceNext" type="button" aria-label="下一组音符">→</button>
+        <button class="control-button chord-button" id="playChordButton" type="button" hidden>辅助和弦 <kbd id="chordShortcut"></kbd></button>
         <button class="control-button" id="practiceDemo" type="button">试听小节</button>
         <button class="control-button" id="practiceRestart" type="button">回到开头</button>
         <label class="practice-check">
@@ -219,19 +183,65 @@
           <span>循环练习</span>
         </label>
       </div>
-      <p class="practice-status" id="practiceStatus" role="status">无需五线谱：金色琴键是目标，字母提示对应当前键盘映射。</p>
+      <p class="practice-status" id="practiceStatus" role="status"></p>
     </section>
 
-    <section class="piano-panel">
+    <section class="piano-panel" aria-label="演奏区">
       <div class="piano-heading">
-        <div>
-          <p class="section-kicker">PLAY</p>
-          <h2>37 键键盘</h2>
+        <label class="layout-choice" for="layoutSelect">键位
+          <select id="layoutSelect">
+            <option value="home">和弦布局</option>
+            <option value="classic">原版布局</option>
+          </select>
+        </label>
+        <span class="now-playing"><span>正在弹</span><strong id="nowPlaying">—</strong></span>
+        <button class="control-button" type="button" id="quickMetronome" aria-pressed="false" aria-label="启停节拍器">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 21 8 3h5l5 18ZM5 16h11M10 16 21 4M16 6l3 3"/></svg>
+          <span id="quickBpm">120 BPM</span>
+        </button>
+        <button class="control-button" id="releaseAllButton" type="button" title="停止演奏音符和试听，节拍器继续">停音 <kbd>Esc</kbd></button>
+      </div>
+      <div class="performance-controls">
+        <div class="pedal-control">
+          <button class="control-button sustain-button" id="sustainButton" type="button" aria-pressed="false" title="点击锁定或松开延音踏板">
+            <span class="pedal-light" aria-hidden="true"></span>延音 <kbd id="sustainShortcut">空格</kbd>
+            <strong id="sustainState">关</strong>
+          </button>
+          <select id="sustainMode" aria-label="踏板按键方式">
+            <option value="hold">按住</option>
+            <option value="toggle">按一下切换</option>
+          </select>
         </div>
-        <p>默认音域 G3–G6，琴键下方显示当前电脑键盘映射。</p>
+        <div class="pitch-control" role="group" aria-label="半音移调">
+          <span>移调</span>
+          <button id="transposeDown" type="button" aria-label="降低半音" title="降低半音">−</button>
+          <output id="transposeValue" aria-label="移调半音数">0</output>
+          <button id="transposeUp" type="button" aria-label="升高半音" title="升高半音">＋</button>
+        </div>
+        <div class="pitch-control" role="group" aria-label="八度调整">
+          <span>八度</span>
+          <button id="octaveDown" type="button" aria-label="降低一个八度">−</button>
+          <output id="octaveValue" aria-label="八度数">0</output>
+          <button id="octaveUp" type="button" aria-label="升高一个八度">＋</button>
+        </div>
+        <button class="text-button" type="button" id="resetPitch" title="移调和八度归零">回原调</button>
+        <span id="octaveRange">G3 – G6</span>
+      </div>
+      <p id="loadingNotice" hidden></p>
+      <div class="practice-target" id="targetStrip" hidden>
+        <div class="target-label"><span>现在弹</span><strong id="practiceNotes">—</strong><span id="chordName"></span></div>
+        <span class="practice-keys" id="practiceKeys">—</span>
+        <span class="practice-feedback" id="practiceFeedback" role="status"></span>
       </div>
       <div class="piano-scroll" id="pianoScroll">
-        <div class="piano" id="piano" role="group" aria-label="37 键模拟钢琴"></div>
+        <div class="piano" id="piano" role="group" tabindex="-1" aria-label="37 键模拟钢琴"></div>
+      </div>
+      <div class="play-guide">
+        <span id="layoutHint"></span>
+        <span class="key-tips" id="pitchShortcuts"></span>
+      </div>
+      <div class="key-viewport" id="keyViewport" hidden>
+        <span>低音</span><input type="range" min="0" max="100" id="keyboardPan" aria-label="左右移动可见琴键"><span>高音</span>
       </div>
     </section>
 
@@ -239,7 +249,7 @@
       <summary>
         <span>
           <strong>自定义键盘映射</strong>
-          <small>修改琴键与延音踏板对应的电脑按键</small>
+          <small>两套布局分别保存</small>
         </span>
         <span class="summary-action">展开映射</span>
       </summary>
@@ -247,7 +257,7 @@
         <div>
           <p class="section-kicker">KEY MAPPING</p>
           <h2>自定义键盘映射</h2>
-          <p>点击琴键或踏板的按键标签，然后按下新按键。冲突的映射会自动交换。</p>
+          <p>点下方按键可改绑，重复键会自动交换。改绑方向键后，对应的移调或八度快捷键会让位。</p>
         </div>
         <div class="mapping-actions">
           <button class="control-button" id="clearMappingButton" type="button">清空映射</button>
@@ -267,7 +277,7 @@
       <div class="pedal-mapping">
         <div>
           <span class="mapping-note">延音踏板</span>
-          <span class="pedal-mapping-hint">默认空格：按住开启，松开关闭</span>
+          <span class="pedal-mapping-hint">在琴键上方选择按住或按一下切换</span>
         </div>
         <button class="mapping-key pedal-mapping-key" id="sustainMappingKey" type="button">空格</button>
       </div>
